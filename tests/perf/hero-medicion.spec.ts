@@ -81,11 +81,11 @@ for (const rate of [1, 4]) {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate });
 
-    // Dos ventanas: el descenso y el aterrizaje (el cohete arranca ya avanzado y se posa en ~6,5 s: se miden
-    // 6 s) y un vuelo manual de 10 s con W apretada, que es el caso más pesado (escape sobre las letras).
-    const descent = await sampleFrames(page, 6_000);
+    // Dos ventanas: el descenso y el aterrizaje (el cohete entra por el borde superior y se posa en ~9–10 s:
+    // se miden 9 s) y un vuelo manual de 10 s con W apretada, que es el caso más pesado (escape sobre las letras).
+    const descent = await sampleFrames(page, 9_000);
     const hero = page.locator("[data-hero]");
-    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 15_000 });
+    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 20_000 });
     const take = page.getByRole("button", { name: "Tomar el control" });
     await take.focus();
     await page.keyboard.press("Enter");
@@ -104,11 +104,38 @@ for (const rate of [1, 4]) {
     });
     console.log(`CPU ${rate}x · running=${heroOwn}`);
     console.table({
-      "descenso y aterrizaje (0–6 s)": fmt(descent),
+      "descenso y aterrizaje (0–9 s)": fmt(descent),
       "vuelo manual con W (10 s, escape sobre las letras)": fmt(landing),
     });
     const worst = Math.min(descent.fps, landing.fps);
     // Meta de vision.md con CPU 4x: ≥ 30 fps (indicativo; el gate real es la notebook de Santino).
     if (rate === 4) expect(worst).toBeGreaterThanOrEqual(30);
+  });
+}
+
+/** Cuánto tarda el cohete en posarse desde que la portada pasa a modo vivo, en tres tamaños de ventana. */
+for (const size of [
+  { width: 1440, height: 900 },
+  { width: 1920, height: 1080 },
+  { width: 1280, height: 720 },
+]) {
+  test(`tiempo hasta posarse, ${size.width}×${size.height} (3 corridas)`, async ({ page }) => {
+    await page.setViewportSize(size);
+    const seconds: number[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      await page.goto("/lab/hero");
+      await expect(page.locator("[data-hero]")).toHaveAttribute("data-hero-state", "live-desktop", {
+        timeout: 30_000,
+      });
+      const started = Date.now();
+      await expect(page.locator("[data-hero]")).toHaveAttribute("data-rocket", "posado", {
+        timeout: 30_000,
+      });
+      seconds.push((Date.now() - started) / 1000);
+    }
+    console.log(
+      `${size.width}×${size.height}: posado a los ${seconds.map((s) => s.toFixed(2)).join(" / ")} s`,
+    );
+    expect(Math.max(...seconds)).toBeLessThan(12);
   });
 }

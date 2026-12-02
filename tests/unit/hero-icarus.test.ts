@@ -11,7 +11,7 @@ import {
 import * as icarus from "../../src/vendor/icarus/icarus_wasm.js";
 import { Flight, runtimeOf, startAutopilotFlight } from "../../src/components/hero/rocket";
 import { indexByName } from "../../src/lib/hero/indices";
-import { LANDING_BUDGET_S } from "../../src/lib/hero/start";
+import { AUTOPILOT_RATE, LANDING_BUDGET_S } from "../../src/lib/hero/start";
 
 const CONFIG = "training";
 
@@ -95,6 +95,23 @@ describe("Icarus WASM commiteado (la física no se toca)", () => {
       expect(flight.landed).toBe(true);
       flight.dispose();
     }
+  });
+
+  it("entrando por el borde superior (~80 m) el PID aterriza y, a AUTOPILOT_RATE, se posa en < 12 s", () => {
+    const rt = runtimeOf(icarus);
+    let worst = 0;
+    for (let seed = 1n; seed <= 30n; seed += 1n) {
+      const flight = startAutopilotFlight(rt, seed, undefined, 81);
+      expect(flight.outcome).toBe(0);
+      expect(flight.altitude).toBeLessThanOrEqual(81);
+      expect(flight.altitude).toBeGreaterThan(60);
+      expect(flight.value(flight.cur, "vy")).toBeLessThan(0);
+      const seconds = flight.runToEnd() * flight.info.dt;
+      expect(flight.landed).toBe(true);
+      worst = Math.max(worst, seconds / AUTOPILOT_RATE);
+      flight.dispose();
+    }
+    expect(worst).toBeLessThan(12);
   });
 
   it("adelantar el episodio no cambia el resultado: el mismo vuelo, desde más abajo", () => {

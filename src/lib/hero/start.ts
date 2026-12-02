@@ -15,3 +15,10 @@ export function skipTicks(
   if (!(dt > 0) || !(totalTicks > 0)) return 0;
   return Math.max(0, totalTicks - Math.ceil(budgetS / dt));
 }
+
+/**
+ * Velocidad de reproducción del vuelo automático desde la entrada por el borde superior. Medido con el PID
+ * de `training` desde ~80 m: 11,0–13,1 s en 30 semillas, con un tramo final lento (~4 s a ~1,5 m/s) que la
+ * física no deja acortar. Reproducir los mismos pasos de Icarus 1,25× deja el peor caso en ~10,5 s (< 12 s).
+ */
+export const AUTOPILOT_RATE = 1.25;

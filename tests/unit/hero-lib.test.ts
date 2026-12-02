@@ -14,7 +14,7 @@ import {
   minRunningLevel,
 } from "../../src/lib/hero/controls";
 import { groundDropPx, groundLevelM, overPad } from "../../src/lib/hero/ground";
-import { LANDING_BUDGET_S, skipTicks } from "../../src/lib/hero/start";
+import { AUTOPILOT_RATE, LANDING_BUDGET_S, skipTicks } from "../../src/lib/hero/start";
 
 describe("escala metros → px", () => {
   it("el cohete mide 40% del alto de la portada", () => {
@@ -362,5 +362,12 @@ describe("arranque del vuelo automático ya avanzado", () => {
     expect(skipTicks(0, 1 / 60)).toBe(0);
     expect(skipTicks(900, 0)).toBe(0);
     expect(skipTicks(Number.NaN, 1 / 60)).toBe(0);
+  });
+});
+
+describe("velocidad de reproducción del autopilot", () => {
+  it("acelera un poco, sin pasarse (los pasos de Icarus son los mismos)", () => {
+    expect(AUTOPILOT_RATE).toBeGreaterThan(1);
+    expect(AUTOPILOT_RATE).toBeLessThanOrEqual(1.5);
   });
 });

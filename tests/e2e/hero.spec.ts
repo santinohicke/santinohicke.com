@@ -36,6 +36,22 @@ async function paintedPixels(
   }, leftOfPadOnly);
 }
 
+/** Máximo de espera hasta que el autopilot se posa (medido ~10 s desde el modo vivo; con holgura para CI). */
+const LAND_MS = 20_000;
+
+/** Píxeles pintados en la fila superior del canvas: el cohete asoma cortado por el borde de la portada. */
+async function paintedTopRow(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const c = document.querySelector<HTMLCanvasElement>("canvas[data-canvas]");
+    const ctx = c?.getContext("2d");
+    if (!c || !ctx) return 0;
+    const row = ctx.getImageData(0, 0, c.width, 2).data;
+    let count = 0;
+    for (let i = 3; i < row.length; i += 4) if ((row[i] ?? 0) > 0) count += 1;
+    return count;
+  });
+}
+
 /** Toma el control con el teclado (Enter sobre el botón) y le saca el foco para probar las teclas «sueltas». */
 async function takeControl(page: Page): Promise<void> {
   const take = page.getByRole("button", { name: "Tomar el control" });
@@ -143,7 +159,7 @@ test.describe("/lab/hero con JS", () => {
     // «Reordenar» también reinicia el cohete: episodio nuevo, otra vez bajando solo.
     await expect(hero).toHaveAttribute("data-episode", "2");
     await expect(hero).toHaveAttribute("data-rocket", "descendiendo");
-    await expect(reorder).toBeHidden({ timeout: 8_000 });
+    await expect(reorder).toBeHidden({ timeout: LAND_MS });
     await expect
       .poll(async () => {
         const b = await letter.boundingBox();
@@ -165,12 +181,12 @@ test.describe("/lab/hero con JS", () => {
     await expect(page.locator("[data-dock]")).toBeHidden();
     await expect(take).toBeHidden();
 
-    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 15_000 });
+    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: LAND_MS });
     await expect(take).toBeVisible();
     await expect(page.locator(".hero__keys")).toBeVisible();
     await expect(hero).toHaveAttribute("data-episode", "1");
 
-    // Sin loop: pasa más del doble de la espera anterior (4 s) y sigue posado, mismo episodio.
+    // Sin loop: pasa más tiempo del que dura el vuelo (~10 s) y sigue posado, mismo episodio.
     await page.waitForTimeout(9_000);
     await expect(hero).toHaveAttribute("data-rocket", "posado");
     await expect(hero).toHaveAttribute("data-episode", "1");
@@ -186,7 +202,7 @@ test.describe("/lab/hero con JS", () => {
     const hero = page.locator("[data-hero]");
     const altitude = async (): Promise<number> =>
       Number.parseFloat((await page.locator('[data-t="alt"]').textContent()) ?? "0");
-    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 45_000 });
+    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: LAND_MS * 2 });
 
     // Con teclado: foco, Enter; «Soltar» ocupa su lugar.
     const take = page.getByRole("button", { name: "Tomar el control" });
@@ -224,16 +240,23 @@ test.describe("/lab/hero con JS", () => {
     expect(Number(await hero.getAttribute("data-episode"))).toBeGreaterThanOrEqual(3);
   });
 
-  test("el cohete se ve en el primer frame en vivo y queda posado en ≤ 8 s", async ({ page }) => {
+  test("el cohete entra medio recortado por el borde superior en el primer frame y queda posado en ≤ 12 s", async ({
+    page,
+  }) => {
     await page.goto("/lab/hero");
     await waitLive(page);
     const hero = page.locator("[data-hero]");
     const started = Date.now();
-    // Primer frame en vivo: el cohete ya está dibujado (no hay que esperar a que «entre» por arriba).
-    expect((await paintedPixels(page)).count).toBeGreaterThan(300);
+    // Primer frame en vivo: el cohete ya está dibujado, con su centro en el borde superior (mitad adentro,
+    // mitad recortada): pinta la fila 0 del canvas y con la llama y lo que baja hasta que corre el test, no llega más abajo del 60 % del alto.
+    const heroHeight = (await hero.boundingBox())?.height ?? 0;
+    const first = await paintedPixels(page);
+    expect(first.count).toBeGreaterThan(300);
+    expect(await paintedTopRow(page)).toBeGreaterThan(0);
+    expect(first.lowest).toBeLessThan(heroHeight * 0.6);
     await expect(hero).toHaveAttribute("data-rocket", "descendiendo");
-    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 8_000 });
-    expect(Date.now() - started).toBeLessThanOrEqual(8_000);
+    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: LAND_MS });
+    expect(Date.now() - started).toBeLessThanOrEqual(12_000);
     await expect(hero).toHaveAttribute("data-ground", "plataforma");
   });
 
@@ -290,7 +313,7 @@ test.describe("/lab/hero con JS", () => {
     await page.goto("/lab/hero");
     await waitLive(page);
     await expect(page.locator("[data-hero]")).toHaveAttribute("data-rocket", "posado", {
-      timeout: 10_000,
+      timeout: LAND_MS,
     });
     await takeControl(page);
     await expect(page.locator("[data-hero]")).toHaveAttribute("data-control", "manual");
@@ -337,7 +360,7 @@ test.describe("/lab/hero con JS", () => {
     await page.goto("/lab/hero");
     await waitLive(page);
     const hero = page.locator("[data-hero]");
-    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 10_000 });
+    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: LAND_MS });
     await expect(hero).toHaveAttribute("data-ground", "plataforma");
     await takeControl(page);
 
@@ -381,7 +404,7 @@ test.describe("/lab/hero con JS", () => {
     await page.mouse.move(padCx, padBox.y - home.height, { steps: 10 });
     await page.waitForTimeout(150);
     await page.mouse.up();
-    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 10_000 });
+    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: LAND_MS });
     await page.waitForTimeout(1_000);
     const end = await letter.boundingBox();
     if (!end) throw new Error("sin caja de la letra");

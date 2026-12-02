@@ -13,6 +13,7 @@ import { exhaustField, exhaustPush, type ExhaustParams } from "../../lib/hero/ex
 import { MAX_FRAME_MS, advance } from "../../lib/hero/fixedstep";
 import { groundDropPx, groundLevelM } from "../../lib/hero/ground";
 import type { HeroMode } from "../../lib/hero/modes";
+import { AUTOPILOT_RATE } from "../../lib/hero/start";
 import { RocketBody, type RocketPlacement } from "../../lib/hero/rocketbody";
 import { pxPerMeter, type Frame } from "../../lib/hero/scale";
 import {
@@ -177,9 +178,9 @@ export async function mountHero(
   const fps = FpsMeter.fromLocation(root);
   const keys = new KeyIntent();
 
-  // Vuelo automático «ya avanzado»: el cohete se ve apenas abre la página y se posa en pocos segundos.
   // Vuelo automático: arranca con el cohete medio recortado por el borde superior y baja a posarse.
-  let flight = startAutopilotFlight(rt, randomSeed());
+  // El primer vuelo solo da el largo del vehículo para medir la portada; el de verdad se arma con esa escala.
+  let flight = new Flight(rt, randomSeed());
   let layout = measure(root, r, flight.info.length);
   /** Altura (m) de las patas para que el centro del cohete quede en el borde superior de la portada. */
   const entryAltitude = (): number =>
@@ -427,7 +428,9 @@ export async function mountHero(
     const rocketStepMs = flight.info.dt * 1000;
     if (parked && manual && keys.wantsUp()) launch();
     if (!parked) {
-      const a = advance(rocketAcc, delta, rocketStepMs, MAX_STEPS);
+      // El autopilot se reproduce un poco más rápido (mismos pasos de Icarus, solo se consumen antes).
+      const rate = pilot === "autopilot" ? AUTOPILOT_RATE : 1;
+      const a = advance(rocketAcc, delta * rate, rocketStepMs, MAX_STEPS);
       rocketAcc = a.accMs;
       for (let i = 0; i < a.steps && !parked; i += 1) stepRocket();
     }
