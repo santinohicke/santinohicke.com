@@ -6,7 +6,7 @@ Versiones: `npm view <paquete> version` el 2026-12-01. Toolchain local verificad
 
 ## Lenguajes y frameworks
 - **Astro 7.4.14**, salida estática (`output: 'static'`, sin adapter: los sitios solo estáticos no lo necesitan). Content Collections con esquema Zod, i18n nativo (`es` por defecto en la raíz, `en` en `/en/`), islas para el hero y el ESP32 3D. Astro 7 trae el compilador reescrito en Rust y Vite 8. Por qué: contenido en Markdown, HTML puro para SEO, JS solo donde hace falta. Alternativas descartadas: Next.js (más JS en el cliente para un sitio estático), Vite + React como ucamcp.com (sin colecciones ni SSG por página). Fuentes: https://astro.build/blog/astro-7/ · https://docs.astro.build/en/guides/integrations-guide/cloudflare/ [usuario]
-- **TypeScript 7.0.2** (estricto) para islas, scripts y utilidades. [usuario]
+- **TypeScript 6.0.3** (estricto; no 7.0.2 porque `@astrojs/check` 0.9.12 pide `^5 || ^6` como peer, verificado el 2026-12-01) [agente, menor] para islas, scripts y utilidades. [usuario]
 - **CSS moderno con custom properties**, scoped por componente de Astro. Tokens claro/oscuro como variables. Alternativa descartada: Tailwind v4.3.5 (dependencia y markup más cargado para un sitio con mucho diseño a medida). [propuesta aceptada]
 - **Rust → WASM (Icarus):** no se escribe Rust acá. `scripts/sync-icarus.mjs` compila `../Icarus` desde la rama `main` (`npm run wasm`: target `wasm32-unknown-unknown` + `wasm-bindgen --target web`) y copia los artefactos a `src/vendor/icarus/` con un `VERSION` (commit de origen). Se commitean: el CI no necesita Rust. Fuente: brief §5. [usuario]
 
