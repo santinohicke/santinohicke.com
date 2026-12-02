@@ -4,6 +4,7 @@ import codeandoMate1 from "../assets/fotos/codeando-mate-1.png";
 import perfilFoto from "../assets/fotos/perfil.png";
 import ucaEdificio1 from "../assets/fotos/uca-edificio-1.png";
 import Faq from "../components/faq/Faq.astro";
+import FaqJsonLd from "../components/seo/FaqJsonLd.astro";
 import { getFaqItems } from "../content/paginas/faq";
 import { getSobreMiContent } from "../content/paginas/sobre-mi";
 import { homePath, pageAlternates, pagePath, sectionPath, type Locale } from "../i18n/routes";
@@ -29,6 +30,7 @@ const faqItems = getFaqItems(locale);
   locale={locale}
   alternates={pageAlternates("about")}
 >
+  <FaqJsonLd slot="head" items={faqItems} />
   <article class="page container">
     <a class="page__back" href={homePath(locale)}>
       <span aria-hidden="true">←</span>
