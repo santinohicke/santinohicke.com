@@ -1,0 +1,18 @@
+# T2: notas del implementer
+
+Decisiones tomadas durante T2 (Santino delegó todo en `dudas.md`). Cada una es reversible sin tocar otros módulos.
+
+1. **Sitio indexable por defecto (sin `noindex`):** según `dudas.md #1`, `T1-notas.md #4` y el criterio de T2, `robotsMeta()` en `src/lib/seo/robots.ts` no emite `<meta name="robots" content="noindex">` salvo que `PUBLIC_INDEXAR=false` (o `noindex={true}`, usado en `src/pages/404.astro`). `public/_headers` tampoco incluye `X-Robots-Tag: noindex`.
+2. **`SITE_URL` por defecto `https://santinohicke.pages.dev`:** `astro.config.mjs`, `src/lib/seo/site.ts`, JSON-LD (`${SITE_URL}/#person`), sitemap y `public/robots.txt` apuntan por defecto a `https://santinohicke.pages.dev` hasta que exista `santinohicke.com`. No se tocó `src/data/perfil.ts` (fuera del alcance de T2). Al migrar al `.com`, definir `SITE_URL=https://santinohicke.com` y actualizar la línea `Sitemap:` en `public/robots.txt` (o pasarla a un endpoint `src/pages/robots.txt.ts`).
+3. **SEO y JSON-LD resueltos en `Base.astro` (sin editar `HomePage.astro` ni `ProyectoPage.astro`):** como los componentes de home y proyecto no están en los archivos permitidos de T2, `src/layouts/Base.astro` detecta la ruta actual (`/`, `/en/`, `/proyectos/<slug>/`, `/en/projects/<slug>/`) y emite `<Seo />` + `<JsonLd />` automáticamente, incluyendo canonical/hreflang, ajuste de `meta description` a 140–160 caracteres con datos reales (`homeMetaDescription` y `projectMetaDescription`) y manejo de `esFallback`.
+4. **Integración con T3 (`FAQPage`, sitemap y OG):**
+   - `FAQPage` queda expuesto como componente `src/components/seo/FaqJsonLd.astro` (`<FaqJsonLd items={...} slot="head" />`, donde cada ítem tiene `{ question, answer }`) y como función pura `buildFaqJsonLd()` en `src/lib/seo/jsonld.ts`.
+   - `@astrojs/sitemap` usa `createSitemapOptions()` (`src/lib/seo/sitemap.ts`), que toma las páginas que existan en build, excluye `/404/` y proyectos en fallback inglés, y agrega `hreflang` (`es`, `en`, `x-default`) para home, `/proyectos/<slug>/` ↔ `/en/projects/<slug>/`, y las rutas de `PAGINAS` (`/sobre-mi/` ↔ `/en/about/`, `/documentacion/` ↔ `/en/docs/`, `/uses/` ↔ `/en/uses/`).
+   - `src/pages/og/[...route].png.ts` ya pregenera también las imágenes OG de las rutas de T3.
+5. **OG images 1200×630 con `satori` + `sharp`:** en lugar de `astro-og-canvas`, se usó `satori` + `sharp` (ya presente por `astro:assets`) para maquetar el diseño E · Cobalto con la captura de cada proyecto enmarcada. Como `@fontsource-variable/*` distribuye `.woff2` y Satori necesita `.woff`/`.ttf`, se sumaron `@fontsource/space-grotesk` y `@fontsource/inter` en `devDependencies` (sin modificar `dependencies`).
+6. **`public/_headers`, `public/_redirects` y CVs:**
+   - La CSP en `public/_headers` incluye el hash SHA-256 exacto de `HEAD_SCRIPT` (`src/lib/head-script.ts`, verificado por test en `tests/unit/seo.test.ts`), `'wasm-unsafe-eval'` para el hero y `frame-src https://alertar-presentacion.pages.dev` para el iframe diferido de AlertAR en T3.
+   - En `astro.config.mjs`, `vite.build.assetsInlineLimit: 0` evita que Vite/Astro inlinen scripts `< 4 KB` como `<script type="module">` sueltos, dejando únicamente `HEAD_SCRIPT` inline (cubierto por su hash) y el resto en `/_astro/*.js` (`'self'`).
+   - Se forzó `Content-Type: text/markdown; charset=utf-8` en `/proyectos/*.md`.
+   - Se copiaron `CV_Santino_Hickethier.pdf` y `CV_Santino_Hickethier_EN.pdf` desde `Desktop/Portfolio/` a `public/cv/` según `dudas.md #8`.
+7. **Página 404 (`/404/`):** `src/pages/404.astro` usa `<canvas>` 2D simple con el cohete de Icarus cayendo y estrellándose en la plataforma; con `prefers-reduced-motion: reduce` dibuja un único cuadro estático y sin JS muestra el póster SVG inline.
