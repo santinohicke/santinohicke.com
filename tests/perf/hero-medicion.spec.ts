@@ -74,7 +74,7 @@ async function sampleFrames(page: import("@playwright/test").Page, ms: number): 
 
 for (const rate of [1, 4]) {
   test(`fps con CPU throttling ${rate}x (Chromium headless, 1440×900)`, async ({ page }) => {
-    await page.goto("/lab/hero");
+    await page.goto("/");
     await expect(page.locator("[data-hero]")).toHaveAttribute("data-hero-state", "live-desktop", {
       timeout: 30_000,
     });
@@ -123,7 +123,7 @@ for (const size of [
     await page.setViewportSize(size);
     const seconds: number[] = [];
     for (let i = 0; i < 3; i += 1) {
-      await page.goto("/lab/hero");
+      await page.goto("/");
       await expect(page.locator("[data-hero]")).toHaveAttribute("data-hero-state", "live-desktop", {
         timeout: 30_000,
       });

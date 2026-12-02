@@ -61,24 +61,33 @@ async function takeControl(page: Page): Promise<void> {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 }
 
-test.describe("/lab/hero sin JS", () => {
+test.describe("home sin JS", () => {
   test.use({ javaScriptEnabled: false });
 
-  test("el <h1> real está en el HTML, visible, con noindex y sin letras físicas", async ({
+  test("el <h1> real está en el HTML, visible, sin letras físicas y con el póster", async ({
     page,
   }) => {
-    await page.goto("/lab/hero");
+    await page.goto("/");
     const h1 = page.locator("h1");
     await expect(h1).toHaveCount(1);
     await expect(h1).toBeVisible();
     await expect(h1).toHaveText(NAME);
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
     await expect(page.locator(".hero__letter")).toHaveCount(0);
     await expect(page.locator("[data-hero]")).toHaveAttribute("data-hero-state", "static");
+    // Póster estático: el cohete posado sobre la plataforma, dentro de la portada.
+    const poster = page.locator(".hero__poster");
+    await expect(poster).toBeVisible();
+    const hero = await page.locator("[data-hero]").boundingBox();
+    const box = await poster.boundingBox();
+    const pad = await page.locator("[data-pad]").boundingBox();
+    if (!hero || !box || !pad) throw new Error("sin cajas");
+    expect(box.y).toBeGreaterThanOrEqual(hero.y);
+    expect(Math.abs(box.y + box.height - pad.y)).toBeLessThanOrEqual(2); // apoyado en la plataforma
+    expect(Math.abs(box.x + box.width / 2 - (pad.x + pad.width / 2))).toBeLessThanOrEqual(2);
   });
 });
 
-test.describe("/lab/hero con JS", () => {
+test.describe("home con JS", () => {
   test("carga sin errores de consola y aparecen las letras y el canvas", async ({ page }) => {
     const problems: string[] = [];
     page.on("console", (m) => {
@@ -86,7 +95,7 @@ test.describe("/lab/hero con JS", () => {
     });
     page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
 
-    await page.goto("/lab/hero");
+    await page.goto("/");
     await waitLive(page);
 
     await expect(page.locator(".hero__letter")).toHaveCount(LETTERS);
@@ -101,7 +110,7 @@ test.describe("/lab/hero con JS", () => {
   });
 
   test("el paso de <h1> a letras no se mueve (sin salto visual)", async ({ page }) => {
-    await page.goto("/lab/hero");
+    await page.goto("/");
     await waitLive(page);
     const worst = await page.evaluate(() => {
       const h1 = document.querySelector("h1");
@@ -134,7 +143,7 @@ test.describe("/lab/hero con JS", () => {
   test("arrastrar y tirar una letra la desordena; «Reordenar» la devuelve y reinicia el cohete", async ({
     page,
   }) => {
-    await page.goto("/lab/hero");
+    await page.goto("/");
     await waitLive(page);
     const hero = page.locator("[data-hero]");
     const reorder = page.getByRole("button", { name: "Reordenar" });
@@ -172,7 +181,7 @@ test.describe("/lab/hero con JS", () => {
     page,
   }) => {
     test.setTimeout(90_000);
-    await page.goto("/lab/hero");
+    await page.goto("/");
     await waitLive(page);
     const hero = page.locator("[data-hero]");
     const take = page.getByRole("button", { name: "Tomar el control" });
@@ -197,7 +206,7 @@ test.describe("/lab/hero con JS", () => {
     page,
   }) => {
     test.setTimeout(150_000);
-    await page.goto("/lab/hero");
+    await page.goto("/");
     await waitLive(page);
     const hero = page.locator("[data-hero]");
     const altitude = async (): Promise<number> =>
@@ -243,7 +252,7 @@ test.describe("/lab/hero con JS", () => {
   test("el cohete entra medio recortado por el borde superior en el primer frame y queda posado en ≤ 12 s", async ({
     page,
   }) => {
-    await page.goto("/lab/hero");
+    await page.goto("/");
     await waitLive(page);
     const hero = page.locator("[data-hero]");
     const started = Date.now();
@@ -263,7 +272,7 @@ test.describe("/lab/hero con JS", () => {
   test("con la física activa el <h1> está en el árbol accesible pero no se ve ni se selecciona", async ({
     page,
   }) => {
-    await page.goto("/lab/hero");
+    await page.goto("/");
     await waitLive(page);
     const h1 = page.getByRole("heading", { level: 1, name: NAME });
     await expect(h1).toHaveCount(1); // presente para lectores de pantalla y SEO
@@ -310,7 +319,7 @@ test.describe("/lab/hero con JS", () => {
     page,
   }) => {
     test.setTimeout(60_000);
-    await page.goto("/lab/hero");
+    await page.goto("/");
     await waitLive(page);
     await expect(page.locator("[data-hero]")).toHaveAttribute("data-rocket", "posado", {
       timeout: LAND_MS,
@@ -357,7 +366,7 @@ test.describe("/lab/hero con JS", () => {
     page,
   }) => {
     test.setTimeout(120_000);
-    await page.goto("/lab/hero");
+    await page.goto("/");
     await waitLive(page);
     const hero = page.locator("[data-hero]");
     await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: LAND_MS });
@@ -390,7 +399,7 @@ test.describe("/lab/hero con JS", () => {
   });
 
   test("una letra sobre la plataforma la despeja el cohete al aterrizar", async ({ page }) => {
-    await page.goto("/lab/hero");
+    await page.goto("/");
     await waitLive(page);
     const hero = page.locator("[data-hero]");
     const letter = page.locator(".hero__letter").first();
@@ -413,7 +422,7 @@ test.describe("/lab/hero con JS", () => {
   });
 
   test("la simulación se pausa fuera de pantalla y retoma al volver", async ({ page }) => {
-    await page.goto("/lab/hero");
+    await page.goto("/");
     await waitLive(page);
     const hero = page.locator("[data-hero]");
     await expect(hero).toHaveAttribute("data-running", "true");
@@ -424,30 +433,50 @@ test.describe("/lab/hero con JS", () => {
   });
 
   test("con ?fps aparece el overlay de fps", async ({ page }) => {
-    await page.goto("/lab/hero?fps");
+    await page.goto("/?fps");
     await waitLive(page);
     await expect(page.locator(".hero__fps")).toContainText("fps", { timeout: 10_000 });
-    await page.goto("/lab/hero");
+    await page.goto("/");
     await waitLive(page);
     await expect(page.locator(".hero__fps")).toHaveCount(0);
   });
 
   test("si el WASM falla, queda la versión estática con el <h1> visible", async ({ page }) => {
     await page.route("**/*.wasm", (route) => route.abort());
-    await page.goto("/lab/hero");
+    await page.goto("/");
     await expect(page.locator("[data-hero]")).toHaveAttribute("data-hero-state", "static", {
       timeout: 15_000,
     });
     await expect(page.locator("h1")).toBeVisible();
     await expect(page.locator(".hero__letter")).toHaveCount(0);
+    await expect(page.locator(".hero__poster")).toBeVisible();
+  });
+
+  test("en vivo el póster SVG se oculta (el cohete lo dibuja el canvas)", async ({ page }) => {
+    await page.goto("/");
+    await waitLive(page);
+    await expect(page.locator(".hero__poster")).toBeHidden();
+  });
+
+  test("el cohete y la portada siguen el tema del toggle", async ({ browser }) => {
+    const ctx = await browser.newContext({ colorScheme: "light" });
+    const page = await ctx.newPage();
+    await page.goto("/");
+    await waitLive(page);
+    const inkAt = (): Promise<string> =>
+      page.evaluate(() => getComputedStyle(document.querySelector("[data-hero]")!).color);
+    expect(await inkAt()).toBe("rgb(15, 20, 32)");
+    await page.locator("[data-theme-toggle]:visible").click();
+    expect(await inkAt()).toBe("rgb(238, 242, 248)");
+    await ctx.close();
   });
 });
 
-test.describe("/lab/hero con prefers-reduced-motion", () => {
+test.describe("home con prefers-reduced-motion", () => {
   test.use({ reducedMotion: "reduce" });
 
   test("composición estática: letras en su lugar, cohete posado y sin loop", async ({ page }) => {
-    await page.goto("/lab/hero");
+    await page.goto("/");
     const hero = page.locator("[data-hero]");
     await expect(hero).toHaveAttribute("data-hero-state", "static");
     // El cohete posado se dibuja una sola vez en el canvas.
@@ -467,5 +496,8 @@ test.describe("/lab/hero con prefers-reduced-motion", () => {
     await expect(page.locator(".hero__letter")).toHaveCount(0);
     await expect(page.locator("h1")).toBeVisible();
     await expect(hero).not.toHaveAttribute("data-running", "true");
+    // El canvas ya dibujó el cohete posado: el póster SVG no se duplica.
+    await expect(hero).toHaveAttribute("data-poster", "canvas");
+    await expect(page.locator(".hero__poster")).toBeHidden();
   });
 });
