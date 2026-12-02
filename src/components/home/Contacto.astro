@@ -1,6 +1,7 @@
 ---
 // Sección de contacto: el mail primero y los cinco contactos de perfil.ts (fuente única).
-// T4: acá va el ESP32 3D (póster + <esp32-model>) dentro de `.contacto__escena`, y se pone `conEscena = true`.
+// A la derecha (desde 56 rem), el ESP32 3D negro con su crédito CC-BY-SA; en celu queda debajo de los links.
+import Esp32 from "../esp32/Esp32.astro";
 import { PERFIL } from "../../data/perfil";
 import type { Locale } from "../../i18n/routes";
 import { ui } from "../../i18n/ui";
@@ -12,7 +13,7 @@ interface Props {
 const { locale } = Astro.props;
 const t = ui(locale).contact;
 const en = locale === "en";
-const conEscena = false;
+const conEscena = true;
 const contactos = PERFIL.contactos.map((c) => ({
   id: c.id,
   label: en ? c.etiquetaEn : c.etiqueta,
@@ -49,7 +50,11 @@ const contactos = PERFIL.contactos.map((c) => ({
       </ul>
     </div>
 
-    {conEscena && <div class="contacto__escena" data-esp32-slot></div>}
+    {conEscena && (
+      <div class="contacto__escena" data-esp32-slot>
+        <Esp32 locale={locale} />
+      </div>
+    )}
   </div>
 </section>
 
@@ -93,10 +98,17 @@ const contactos = PERFIL.contactos.map((c) => ({
     margin-top: var(--space-6);
   }
 
+  /* Placa negra mate: no cambia con el tema. El degradé le da a la PCB un fondo del que despegar. */
   .contacto__escena {
-    min-height: 18rem;
+    overflow: hidden;
     border-radius: var(--r-card);
-    background: var(--board-bg);
+    background:
+      radial-gradient(
+        120% 90% at 50% 28%,
+        color-mix(in srgb, var(--board-pin) 20%, var(--board-bg)) 0%,
+        var(--board-bg) 62%
+      ),
+      var(--board-bg);
   }
 
   @media (min-width: 56rem) {

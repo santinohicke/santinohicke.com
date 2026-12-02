@@ -1,0 +1,95 @@
+---
+// ESP32 DevKitC negro en 3D para la sección de contacto. El HTML trae el póster y el crédito de la
+// licencia; `element.ts` baja `three` y el .glb solo cuando la sección se acerca (nunca en la carga).
+import type { Locale } from "../../i18n/routes";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const en = locale === "en";
+const alt = en
+  ? "Black ESP32 DevKitC development board, three-quarter view"
+  : "Placa de desarrollo ESP32 DevKitC negra, vista en tres cuartos";
+---
+
+<esp32-model class="esp32" data-glb="/models/esp32.glb">
+  <img
+    class="esp32__poster"
+    src="/models/esp32-poster.webp"
+    width="1200"
+    height="900"
+    alt={alt}
+    loading="lazy"
+    decoding="async"
+  />
+</esp32-model>
+<p class="esp32__credito">
+  {en ? "3D models: " : "Modelos 3D: "}
+  <a href="https://www.kicad.org/libraries/" rel="noopener" target="_blank">
+    {en ? "KiCad library" : "biblioteca de KiCad"}
+  </a>
+  ,{" "}
+  <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license noopener" target="_blank">
+    CC-BY-SA 4.0
+  </a>
+</p>
+
+<script>
+  import "./element";
+</script>
+
+<style>
+  .esp32 {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 3;
+    inline-size: 100%;
+  }
+
+  .esp32__poster {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+    transition: opacity 0.4s ease;
+  }
+
+  .esp32[data-state="live"] .esp32__poster {
+    opacity: 0;
+  }
+
+  .esp32 :global(.esp32__canvas) {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    cursor: grab;
+  }
+
+  .esp32 :global(.esp32__canvas:active) {
+    cursor: grabbing;
+  }
+
+  .esp32__credito {
+    margin: 0;
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    color: var(--board-silk-dim);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    text-align: center;
+  }
+
+  .esp32__credito a {
+    color: var(--board-silk);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .esp32__poster {
+      transition: none;
+    }
+  }
+</style>
