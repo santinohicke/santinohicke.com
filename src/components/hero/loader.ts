@@ -32,6 +32,7 @@ async function start(host: HTMLElement): Promise<void> {
   } catch (error) {
     console.warn("hero: la portada no pasó a modo vivo, queda la versión estática", error);
     host.dataset["heroState"] = "static";
+    delete host.dataset["poster"];
   }
 }
 

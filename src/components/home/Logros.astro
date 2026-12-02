@@ -1,0 +1,135 @@
+---
+// Logros y charlas: una fila por logro (fecha, tipo, título, detalle, lugar), desde src/content/logros/.
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+import type { Locale } from "../../i18n/routes";
+import { ui } from "../../i18n/ui";
+import { formatFecha, hostOf } from "../../lib/format";
+import type { Logro } from "../../lib/content";
+
+interface Props {
+  locale: Locale;
+  logros: ReadonlyArray<Logro<ImageMetadata>>;
+}
+
+const { locale, logros } = Astro.props;
+const t = ui(locale).achievements;
+const en = locale === "en";
+---
+
+<section class="section" id="logros" aria-labelledby="logros-titulo">
+  <div class="container">
+    <div class="section__head reveal">
+      <h2 id="logros-titulo">{t.title}</h2>
+    </div>
+
+    <ol class="logros">
+      {logros.map((logro, index) => {
+        const titulo = en ? logro.titulo_en : logro.titulo;
+        const detalle = en ? logro.detalle_en : logro.detalle;
+        const lugar = en ? logro.lugar_en : logro.lugar;
+        return (
+          <li class="logro reveal" style={`--i: ${index % 3}`}>
+            <time class="logro__fecha" datetime={logro.fecha}>
+              {formatFecha(logro.fecha, locale)}
+            </time>
+            <div class="logro__body">
+              <p class="logro__tipo">{t.kind[logro.tipo]}</p>
+              <h3 class="logro__titulo">{titulo}</h3>
+              {detalle && <p class="logro__detalle">{detalle}</p>}
+              {lugar && <p class="logro__lugar">{lugar}</p>}
+              {logro.link && (
+                <a class="logro__link" href={logro.link} target="_blank" rel="noopener">
+                  {hostOf(logro.link)}
+                  <span aria-hidden="true"> ↗</span>
+                </a>
+              )}
+            </div>
+            {logro.imagen && (
+              <Image
+                class="logro__img"
+                src={logro.imagen}
+                alt={logro.alt ?? ""}
+                widths={[320, 640]}
+                sizes="(min-width: 56rem) 20rem, 90vw"
+                loading="lazy"
+                decoding="async"
+              />
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .logros {
+    display: grid;
+    border-top: 1px solid var(--line-strong);
+  }
+
+  .logro {
+    display: grid;
+    gap: var(--space-4) var(--space-6);
+    padding-block: var(--space-6);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .logro__fecha {
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    line-height: 1.8;
+  }
+
+  .logro__tipo {
+    color: var(--accent-text);
+    font-size: var(--step--1);
+    font-weight: 600;
+  }
+
+  .logro__titulo {
+    margin-top: var(--space-1);
+    font-size: var(--step-2);
+  }
+
+  .logro__detalle {
+    margin-top: var(--space-3);
+    max-width: 38em;
+  }
+
+  .logro__lugar {
+    margin-top: var(--space-2);
+    color: var(--ink-2);
+    font-size: var(--step--1);
+  }
+
+  .logro__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-top: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+  }
+
+  .logro__img {
+    width: 100%;
+    max-width: 20rem;
+    height: auto;
+    border-radius: var(--r-media);
+    border: 1px solid var(--line);
+  }
+
+  @media (min-width: 56rem) {
+    .logro {
+      grid-template-columns: 11rem minmax(0, 1fr) auto;
+      align-items: start;
+    }
+
+    .logro__img {
+      width: 14rem;
+    }
+  }
+</style>

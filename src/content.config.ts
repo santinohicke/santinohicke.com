@@ -4,7 +4,7 @@ import { ahoraSchema, logroSchema, proyectoEnSchema, proyectoSchema } from "./co
 
 const proyectos = defineCollection({
   loader: glob({ base: "./src/content/proyectos", pattern: "*.md" }),
-  schema: proyectoSchema,
+  schema: ({ image }) => proyectoSchema({ image }),
 });
 
 const proyectosEn = defineCollection({
@@ -14,7 +14,7 @@ const proyectosEn = defineCollection({
 
 const logros = defineCollection({
   loader: glob({ base: "./src/content/logros", pattern: "*.md" }),
-  schema: logroSchema,
+  schema: ({ image }) => logroSchema({ image }),
 });
 
 const ahora = defineCollection({

@@ -1,0 +1,117 @@
+---
+// Intro (respuesta primero: quién es, en una frase) y «Ahora» (desde src/content/ahora.md).
+import { PERFIL } from "../../data/perfil";
+import { pagePath, type Locale } from "../../i18n/routes";
+import { ui } from "../../i18n/ui";
+import { formatFecha } from "../../lib/format";
+import type { AhoraFrontmatter } from "../../content/schemas";
+
+interface Props {
+  locale: Locale;
+  ahora: AhoraFrontmatter;
+}
+
+const { locale, ahora } = Astro.props;
+const t = ui(locale).intro;
+const linea = locale === "en" ? PERFIL.lineaEn : PERFIL.linea;
+---
+
+<section class="intro section" aria-labelledby="ahora-titulo">
+  <div class="container intro__grid">
+    <div class="intro__main reveal">
+      <p class="intro__lead">{linea}</p>
+      <a class="intro__more" href={pagePath("about", locale)}>
+        {t.more}
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+
+    <div class="now reveal" style="--i: 1">
+      <h2 class="now__title" id="ahora-titulo">
+        {t.nowTitle}
+      </h2>
+      <p class="now__date">
+        {t.updated}{" "}
+        <time datetime={ahora.actualizado}>{formatFecha(ahora.actualizado, locale)}</time>
+      </p>
+      <ul class="now__list">
+        {ahora.items.map((item) => (
+          <li>{locale === "en" ? item.en : item.es}</li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .intro__grid {
+    display: grid;
+    gap: var(--space-8) var(--space-7);
+    align-items: start;
+  }
+
+  .intro__lead {
+    max-width: 22em;
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .intro__more {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    margin-top: var(--space-5);
+    font-weight: 600;
+  }
+
+  .now {
+    padding: var(--space-6);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .now__title {
+    font-size: var(--step-2);
+  }
+
+  .now__date {
+    margin-top: var(--space-2);
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+  }
+
+  .now__list {
+    display: grid;
+    gap: var(--space-4);
+    margin-top: var(--space-5);
+  }
+
+  .now__list li {
+    position: relative;
+    padding-inline-start: var(--space-5);
+  }
+
+  .now__list li::before {
+    content: "";
+    position: absolute;
+    top: 0.65em;
+    left: 0;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--accent-text);
+  }
+
+  @media (min-width: 56rem) {
+    .intro__grid {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+  }
+</style>

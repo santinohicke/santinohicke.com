@@ -111,9 +111,21 @@ function measure(root: HTMLElement, r: Refs, lengthM: number): Layout {
   };
 }
 
+/** Tinta del cohete = color del texto de la portada; papel = fondo del sitio (la portada es transparente). */
 function palette(root: HTMLElement): Palette {
-  const s = getComputedStyle(root);
-  return { ink: s.color, bg: s.backgroundColor };
+  return { ink: getComputedStyle(root).color, bg: getComputedStyle(document.body).backgroundColor };
+}
+
+/** Avisa cuando cambia el tema (toggle del sitio o preferencia del sistema) para repintar con los colores nuevos. */
+function watchTheme(onChange: () => void): () => void {
+  const scheme = matchMedia("(prefers-color-scheme: dark)");
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  scheme.addEventListener("change", onChange);
+  return () => {
+    observer.disconnect();
+    scheme.removeEventListener("change", onChange);
+  };
 }
 
 async function fontsReady(heading: HTMLElement): Promise<void> {
@@ -154,10 +166,15 @@ export async function mountPoster(root: HTMLElement): Promise<HeroHandle> {
     );
   };
   draw();
+  // El canvas ya muestra el cohete posado: el póster SVG del HTML deja de hacer falta.
+  root.dataset["poster"] = "canvas";
   window.addEventListener("resize", draw);
+  const stopTheme = watchTheme(draw);
   return {
     dispose(): void {
       window.removeEventListener("resize", draw);
+      stopTheme();
+      delete root.dataset["poster"];
       flight.dispose();
     },
   };
@@ -216,7 +233,9 @@ export async function mountHero(
     root.dataset["rocket"] = parked ? "posado" : pilot === "assisted" ? "volando" : "descendiendo";
     root.dataset["episode"] = String(episode);
     root.dataset["control"] = manual ? "manual" : "autopilot";
-    r.control.textContent = manual ? "Soltar" : "Tomar el control";
+    r.control.textContent =
+      (manual ? root.dataset["labelRelease"] : root.dataset["labelTake"]) ??
+      (manual ? "Soltar" : "Tomar el control");
     r.control.dataset["active"] = String(manual);
     // «Tomar el control» aparece recién cuando el cohete aterrizó (o mientras se lo maneja).
     r.dock.hidden = mode !== "live-desktop" || !(parked || manual);
@@ -506,12 +525,10 @@ export async function mountHero(
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("blur", onBlur);
 
-  // El color de la portada sigue al tema del sistema.
-  const scheme = matchMedia("(prefers-color-scheme: dark)");
-  const onScheme = (): void => {
+  // El color de la portada sigue al tema (el toggle del sitio o el del sistema).
+  const stopTheme = watchTheme(() => {
     colors = palette(root);
-  };
-  scheme.addEventListener("change", onScheme);
+  });
 
   // Cambio de tamaño: se rearman letras, escala y canvas.
   let resizeTimer = 0;
@@ -541,7 +558,7 @@ export async function mountHero(
       window.clearTimeout(resizeTimer);
       observer.disconnect();
       resizeObserver.disconnect();
-      scheme.removeEventListener("change", onScheme);
+      stopTheme();
       document.removeEventListener("visibilitychange", sync);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);

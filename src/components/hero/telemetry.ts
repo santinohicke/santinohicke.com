@@ -1,4 +1,4 @@
-// Panel de telemetría (JetBrains Mono): cuatro valores, sin gráfica.
+// Panel de telemetría (IBM Plex Mono): cuatro valores, sin gráfica.
 // «Error del PID»: no se muestra. La API del WASM no lo expone (ver medicion.md).
 import type { Flight } from "./rocket";
 

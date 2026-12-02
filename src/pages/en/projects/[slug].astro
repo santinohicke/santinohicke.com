@@ -1,0 +1,15 @@
+---
+import type { GetStaticPaths } from "astro";
+import ProyectoPage from "../../../components/proyecto/ProyectoPage.astro";
+import { getProyectos } from "../../../lib/content";
+
+// El conjunto de slugs sale de los .md en español; si falta el inglés, la página usa el español con aviso.
+export const getStaticPaths = (async () => {
+  const proyectos = await getProyectos("es");
+  return proyectos.map((p) => ({ params: { slug: p.id } }));
+}) satisfies GetStaticPaths;
+
+const { slug } = Astro.params;
+---
+
+<ProyectoPage locale="en" slug={slug} />

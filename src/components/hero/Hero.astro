@@ -1,31 +1,69 @@
 ---
-import "@fontsource-variable/jetbrains-mono";
 import "../../styles/hero.css";
+import type { Locale } from "../../i18n/routes";
+import { ui } from "../../i18n/ui";
+
+interface Props {
+  locale?: Locale;
+}
+
+const { locale = "es" } = Astro.props;
+const t = ui(locale).hero;
 ---
 
-<section class="hero" data-hero data-hero-state="static">
+<section
+  class="hero"
+  data-hero
+  data-hero-state="static"
+  data-label-take={t.takeControl}
+  data-label-release={t.release}
+>
   <h1 class="hero__name" data-name>
     SANTINO HICKETHIER
   </h1>
   <div class="hero__pad" data-pad></div>
+  <!-- Póster sin JS o si falla el WASM: el cohete posado en la plataforma (Icarus: 42 m de largo, 3,7 m de diámetro). -->
+  <svg
+    class="hero__poster"
+    data-poster
+    viewBox="-12 0 24 42"
+    role="img"
+    aria-label={t.posterAlt}
+    preserveAspectRatio="xMidYMax meet"
+  >
+    <g fill="currentColor" stroke="currentColor">
+      <rect x="-1.85" y="0" width="3.7" height="42" stroke="none"></rect>
+      <rect x="-2.6" y="3.2" width="5.2" height="1.4" stroke="none"></rect>
+      <path
+        d="M-1.85 34.4 -9 42M1.85 34.4 9 42"
+        fill="none"
+        stroke-width="0.5"
+        stroke-linecap="round"
+      ></path>
+    </g>
+    <g fill="var(--bg)" stroke="none">
+      <rect x="-1.85" y="4.2" width="3.7" height="0.5"></rect>
+      <rect x="-1.85" y="37.6" width="3.7" height="0.5"></rect>
+    </g>
+  </svg>
   <canvas class="hero__canvas" data-canvas aria-hidden="true"></canvas>
 
   <aside class="hero__panel" data-panel aria-hidden="true">
     <dl class="hero__readout">
       <div>
-        <dt>altura</dt>
+        <dt>{t.altitude}</dt>
         <dd data-t="alt">—</dd>
       </div>
       <div>
-        <dt>vel. vertical</dt>
+        <dt>{t.verticalSpeed}</dt>
         <dd data-t="vy">—</dd>
       </div>
       <div>
-        <dt>empuje</dt>
+        <dt>{t.thrust}</dt>
         <dd data-t="thrust">—</dd>
       </div>
       <div>
-        <dt>ángulo</dt>
+        <dt>{t.angle}</dt>
         <dd data-t="angle">—</dd>
       </div>
     </dl>
@@ -33,7 +71,7 @@ import "../../styles/hero.css";
 
   <div class="hero__controls">
     <button type="button" class="hero__button" data-reorder hidden>
-      Reordenar
+      {t.reorder}
     </button>
   </div>
 
@@ -43,12 +81,12 @@ import "../../styles/hero.css";
       src="/hero/teclas.svg"
       width="74"
       height="50"
-      alt="Flechas: arriba para subir, abajo para bajar más rápido, izquierda y derecha para moverse"
+      alt={t.keysAlt}
       loading="lazy"
       decoding="async"
     />
     <button type="button" class="hero__button" data-control>
-      Tomar el control
+      {t.takeControl}
     </button>
   </div>
 </section>

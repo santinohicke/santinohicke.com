@@ -1,0 +1,184 @@
+---
+// Tarjeta de proyecto: todas iguales (sin destacado). Toda la tarjeta es un link a la página del proyecto.
+import type { ImageMetadata } from "astro";
+import { projectPath, type Locale } from "../i18n/routes";
+import { ui } from "../i18n/ui";
+import { hostOf } from "../lib/format";
+import type { Proyecto } from "../lib/content";
+import MediaFrame from "./MediaFrame.astro";
+
+interface Props {
+  proyecto: Proyecto<ImageMetadata>;
+  locale: Locale;
+  /** Posición en la grilla: escalona la aparición por filas de dos. */
+  index: number;
+  loading?: "lazy" | "eager";
+}
+
+const { proyecto, locale, index, loading = "lazy" } = Astro.props;
+const t = ui(locale).projects;
+const firstLink = proyecto.links.demo || proyecto.links.codigo;
+---
+
+<article class="card reveal" style={`--i: ${index % 2}`}>
+  <MediaFrame
+    image={proyecto.media.imagen}
+    alt={proyecto.media.alt}
+    marco={proyecto.media.marco}
+    title={proyecto.titulo}
+    stack={proyecto.stack}
+    caption={firstLink ? hostOf(firstLink) : undefined}
+    transitionName={`media-${proyecto.id}`}
+    loading={loading}
+  />
+  <div class="card__body">
+    <div class="card__head">
+      <h3 class="card__title">
+        <a class="card__link" href={projectPath(locale, proyecto.id)}>
+          {proyecto.titulo}
+        </a>
+      </h3>
+      {proyecto.equipo && <span class="card__team">{t.team}</span>}
+    </div>
+    <p class="card__line">{proyecto.linea}</p>
+    <div class="card__foot">
+      <ul class="card__stack" aria-label={t.stack}>
+        {proyecto.stack.map((item) => (
+          <li class="chip">{item}</li>
+        ))}
+      </ul>
+      <svg
+        class="card__arrow"
+        viewBox="0 0 24 24"
+        width="24"
+        height="24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M7 17 17 7M8 7h9v9"></path>
+      </svg>
+    </div>
+  </div>
+</article>
+
+<style>
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    transition:
+      box-shadow 240ms var(--ease),
+      border-color 240ms var(--ease);
+  }
+
+  .card:hover,
+  .card:focus-within {
+    border-color: var(--line-strong);
+    box-shadow: var(--shadow-lift);
+  }
+
+  .card__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: 0 var(--space-4) var(--space-3);
+  }
+
+  .card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .card__title {
+    font-size: var(--step-2);
+  }
+
+  /* Link estirado: toda la tarjeta es clickeable, con un solo foco y un solo nombre accesible. */
+  .card__link {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .card__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--r-card);
+  }
+
+  .card__link:focus-visible {
+    outline: none;
+  }
+
+  .card__link:focus-visible::after {
+    outline: 3px solid var(--accent-text);
+    outline-offset: 3px;
+  }
+
+  .card__team {
+    padding: 0.125rem 0.75rem;
+    border-radius: var(--r-pill);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-size: var(--step--1);
+    font-weight: 600;
+  }
+
+  .card__line {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    color: var(--ink-2);
+  }
+
+  .card__foot {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-top: auto;
+    padding-top: var(--space-2);
+  }
+
+  .card__stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .card__arrow {
+    flex: none;
+    color: var(--ink-2);
+    transition:
+      transform 240ms var(--ease),
+      color 240ms var(--ease);
+  }
+
+  .card:hover .card__arrow,
+  .card:focus-within .card__arrow {
+    color: var(--accent-text);
+    transform: translate(3px, -3px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card:hover .card__arrow,
+    .card:focus-within .card__arrow {
+      transform: none;
+    }
+  }
+</style>

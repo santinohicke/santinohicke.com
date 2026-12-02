@@ -1,0 +1,107 @@
+---
+// Sección de contacto: el mail primero y los cinco contactos de perfil.ts (fuente única).
+// T4: acá va el ESP32 3D (póster + <esp32-model>) dentro de `.contacto__escena`, y se pone `conEscena = true`.
+import { PERFIL } from "../../data/perfil";
+import type { Locale } from "../../i18n/routes";
+import { ui } from "../../i18n/ui";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = ui(locale).contact;
+const en = locale === "en";
+const conEscena = false;
+const contactos = PERFIL.contactos.map((c) => ({
+  id: c.id,
+  label: en ? c.etiquetaEn : c.etiqueta,
+  href: en && "hrefEn" in c ? c.hrefEn : c.href,
+  externo: c.externo,
+}));
+---
+
+<section
+  class:list={["contacto", "section", { "contacto--escena": conEscena }]}
+  id="contacto"
+  aria-labelledby="contacto-titulo"
+>
+  <div class="container contacto__grid">
+    <div class="contacto__texto reveal">
+      <h2 id="contacto-titulo">{t.title}</h2>
+      <p class="contacto__lead">{t.lead}</p>
+      <a class="contacto__mail" href={`mailto:${PERFIL.email}`}>
+        {PERFIL.email}
+      </a>
+      <ul class="contacto__lista" aria-label={t.list}>
+        {contactos.map((c) => (
+          <li>
+            <a
+              class="btn"
+              href={c.href}
+              rel={c.externo ? "noopener" : undefined}
+              target={c.externo ? "_blank" : undefined}
+            >
+              {c.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    {conEscena && <div class="contacto__escena" data-esp32-slot></div>}
+  </div>
+</section>
+
+<style>
+  .contacto__grid {
+    display: grid;
+    gap: var(--space-7);
+    align-items: center;
+  }
+
+  .contacto__lead {
+    max-width: 30em;
+    margin-top: var(--space-5);
+    color: var(--ink-2);
+    font-size: var(--step-1);
+  }
+
+  .contacto__mail {
+    display: inline-block;
+    margin-top: var(--space-5);
+    padding-block: var(--space-2);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+    text-decoration-color: var(--accent-text);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+
+  .contacto__mail:hover {
+    color: var(--accent-text);
+  }
+
+  .contacto__lista {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+
+  .contacto__escena {
+    min-height: 18rem;
+    border-radius: var(--r-card);
+    background: var(--board-bg);
+  }
+
+  @media (min-width: 56rem) {
+    .contacto--escena .contacto__grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+</style>

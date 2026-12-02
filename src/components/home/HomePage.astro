@@ -1,0 +1,77 @@
+---
+// Home (es y en): el orden de brief §4. Las dos páginas (`/` y `/en/`) son envoltorios de esta.
+import { getAhora, getLogros, getProyectos } from "../../lib/content";
+import { homeAlternates, type Locale } from "../../i18n/routes";
+import { ui } from "../../i18n/ui";
+import Base from "../../layouts/Base.astro";
+import Marquee from "../Marquee.astro";
+import ProjectCard from "../ProjectCard.astro";
+import Hero from "../hero/Hero.astro";
+import Contacto from "./Contacto.astro";
+import Intro from "./Intro.astro";
+import Logros from "./Logros.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = ui(locale);
+const [proyectos, logros, ahora] = await Promise.all([
+  getProyectos(locale),
+  getLogros(),
+  getAhora(),
+]);
+// Tecnologías de la banda: la unión del `stack` de cada proyecto, en orden de aparición.
+const stack = [...new Set(proyectos.flatMap((p) => p.stack))];
+---
+
+<Base
+  title={t.site.homeTitle}
+  description={t.site.homeDescription}
+  locale={locale}
+  alternates={homeAlternates()}
+>
+  <Hero locale={locale} />
+  <Intro locale={locale} ahora={ahora} />
+  <Marquee items={stack} label={t.marquee.label} />
+
+  <section class="section" id="proyectos" aria-labelledby="proyectos-titulo">
+    <div class="container">
+      <div class="section__head reveal">
+        <h2 id="proyectos-titulo">{t.projects.title}</h2>
+      </div>
+      <ul class="proyectos">
+        {proyectos.map((proyecto, index) => (
+          <li>
+            <ProjectCard proyecto={proyecto} locale={locale} index={index} loading="lazy" />
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <Logros locale={locale} logros={logros} />
+  <Contacto locale={locale} />
+</Base>
+
+<style>
+  .proyectos {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .proyectos > li {
+    display: flex;
+  }
+
+  .proyectos > li > :global(.card) {
+    flex: 1;
+  }
+
+  @media (min-width: 48rem) {
+    .proyectos {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

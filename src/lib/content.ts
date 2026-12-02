@@ -1,3 +1,4 @@
+import type { ImageMetadata } from "astro";
 import type {
   AhoraFrontmatter,
   LogroFrontmatter,
@@ -5,7 +6,9 @@ import type {
   ProyectoFrontmatter,
 } from "../content/schemas";
 
-export type Locale = "es" | "en";
+import type { Locale } from "../i18n/routes";
+
+export type { Locale };
 
 export interface CollectionRecord<TData> {
   id: string;
@@ -112,14 +115,14 @@ export async function getProyectos(locale: Locale = "es") {
     getCollection("proyectos"),
     getCollection("proyectosEn"),
   ]);
-  return resolveProyectos(esEntries, enEntries, locale);
+  return resolveProyectos<ImageMetadata>(esEntries, enEntries, locale);
 }
 
 /** Carga y ordena los logros desde `astro:content`. */
 export async function getLogros() {
   const { getCollection } = await import("astro:content");
   const entries = await getCollection("logros");
-  return resolveLogros(entries);
+  return resolveLogros<ImageMetadata>(entries);
 }
 
 /** Carga el estado actual (`src/content/ahora.md`) desde `astro:content`. */
@@ -131,4 +134,13 @@ export async function getAhora(): Promise<AhoraFrontmatter> {
     throw new Error("Falta src/content/ahora.md");
   }
   return entry.data;
+}
+
+/** Renderiza el cuerpo del proyecto en el idioma pedido (la traducción si existe, si no el español). */
+export async function renderProyecto(id: string, locale: Locale = "es") {
+  const { getEntry, render } = await import("astro:content");
+  const enEntry = locale === "en" ? await getEntry("proyectosEn", id) : undefined;
+  const entry = enEntry ?? (await getEntry("proyectos", id));
+  if (!entry) throw new Error(`Proyecto inexistente: "${id}"`);
+  return render(entry);
 }
