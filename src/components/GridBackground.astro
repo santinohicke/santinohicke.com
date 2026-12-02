@@ -1,0 +1,37 @@
+---
+// Grilla de fondo apenas visible (CSS, estática) + canvas con el brillo de acento alrededor del puntero.
+// Decorativa: aria-hidden, sin eventos. El canvas arranca oculto y solo lo activa gridglow.ts con mouse.
+---
+
+<div class="bgfx" aria-hidden="true">
+  <canvas class="bgfx__glow" data-grid-glow hidden></canvas>
+</div>
+
+<script>
+  import "../scripts/gridglow";
+</script>
+
+<style>
+  .bgfx {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: var(--grid-cell) var(--grid-cell);
+  }
+
+  .bgfx__glow {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: var(--accent-text);
+  }
+
+  .bgfx__glow[hidden] {
+    display: none;
+  }
+</style>

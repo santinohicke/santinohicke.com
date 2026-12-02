@@ -1,0 +1,272 @@
+---
+import { PERFIL } from "../data/perfil";
+import { homePath, pagePath, type Locale } from "../i18n/routes";
+import { ui } from "../i18n/ui";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = ui(locale);
+const contactos = PERFIL.contactos.map((c) => ({
+  id: c.id,
+  label: locale === "en" ? c.etiquetaEn : c.etiqueta,
+  href: locale === "en" && "hrefEn" in c ? c.hrefEn : c.href,
+  externo: c.externo,
+}));
+---
+
+<footer class="footer" aria-label={t.footer.label}>
+  <div class="container">
+    <div class="board">
+      <span class="board__hole board__hole--tl" aria-hidden="true"></span>
+      <span class="board__hole board__hole--tr" aria-hidden="true"></span>
+      <span class="board__hole board__hole--bl" aria-hidden="true"></span>
+      <span class="board__hole board__hole--br" aria-hidden="true"></span>
+
+      <div class="board__top">
+        <p class="board__name">{PERFIL.nombre}</p>
+        <p class="board__silk" aria-hidden="true">
+          {t.footer.silk}
+        </p>
+      </div>
+
+      <ul class="board__connectors">
+        {contactos.map((c) => (
+          <li>
+            <a
+              class="connector"
+              href={c.href}
+              rel={c.externo ? "noopener" : undefined}
+              target={c.externo ? "_blank" : undefined}
+            >
+              <span
+                class:list={["connector__pad", { "connector__pad--usb": c.id === "cv" }]}
+                aria-hidden="true"
+              >
+                <i></i>
+                <i></i>
+              </span>
+              <span class="connector__label">{c.label}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+
+      <div class="board__bottom">
+        <p>
+          {t.footer.rights} {PERFIL.nombre}
+        </p>
+        <ul class="board__links">
+          <li>
+            <a href={pagePath("about", locale)}>{t.footer.about}</a>
+          </li>
+          <li>
+            <a href={pagePath("docs", locale)}>{t.footer.docs}</a>
+          </li>
+          <li>
+            <a href={pagePath("uses", locale)}>{t.footer.uses}</a>
+          </li>
+          <li>
+            <a href="/llms.txt">{t.footer.llms}</a>
+          </li>
+        </ul>
+        <p>
+          {t.footer.madeBy}{" "}
+          <a href={homePath(locale)} rel="author">
+            {PERFIL.nombre}
+          </a>
+        </p>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    position: relative;
+    z-index: 1;
+    padding-block: var(--space-6) var(--space-6);
+  }
+
+  /* Estética de placa: negro mate, conectores plateados. Igual en claro y oscuro (no usa los tokens de tema). */
+  .board {
+    position: relative;
+    display: grid;
+    gap: var(--space-7);
+    padding: clamp(1.75rem, 4vw, 3.5rem);
+    border: 1px solid #23262b;
+    border-radius: var(--r-card);
+    background: var(--board-bg);
+    color: var(--board-silk);
+    box-shadow: var(--shadow-card);
+  }
+
+  .board a {
+    color: var(--board-silk);
+    text-decoration-color: var(--board-silk-dim);
+  }
+
+  .board a:hover {
+    color: #fff;
+  }
+
+  .board :focus-visible {
+    outline-color: var(--board-pin-hi);
+  }
+
+  .board__hole {
+    position: absolute;
+    width: 0.875rem;
+    height: 0.875rem;
+    border: 2px solid var(--board-pin);
+    border-radius: 50%;
+    background: var(--bg);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.6);
+  }
+
+  .board__hole--tl {
+    top: 1rem;
+    left: 1rem;
+  }
+
+  .board__hole--tr {
+    top: 1rem;
+    right: 1rem;
+  }
+
+  .board__hole--bl {
+    bottom: 1rem;
+    left: 1rem;
+  }
+
+  .board__hole--br {
+    right: 1rem;
+    bottom: 1rem;
+  }
+
+  .board__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-6);
+  }
+
+  .board__name {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .board__silk {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: 0.08em;
+    color: var(--board-silk-dim);
+  }
+
+  .board__connectors {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    gap: var(--space-5);
+  }
+
+  .connector {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-3);
+    min-height: 2.75rem;
+    text-decoration: none;
+  }
+
+  /* Pastilla plateada con dos agujeros de pin (header) */
+  .connector__pad {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: 6px;
+    background: linear-gradient(180deg, var(--board-pin-hi), var(--board-pin));
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.35) inset,
+      0 1px 2px rgb(0 0 0 / 0.6);
+    transition: transform 200ms var(--ease);
+  }
+
+  .connector__pad i {
+    display: block;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: var(--board-bg);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.4);
+  }
+
+  /* El CV es el puerto USB-C: pastilla ancha con una ranura */
+  .connector__pad--usb {
+    align-items: center;
+    padding: 0.5rem 1rem;
+    border-radius: var(--r-pill);
+  }
+
+  .connector__pad--usb i:first-child {
+    width: 2.25rem;
+    height: 0.5rem;
+    border-radius: var(--r-pill);
+  }
+
+  .connector__pad--usb i:last-child {
+    display: none;
+  }
+
+  .connector:hover .connector__pad {
+    transform: translateY(-2px);
+  }
+
+  .connector__label {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-decoration: underline;
+    text-decoration-color: var(--board-silk-dim);
+    text-underline-offset: 0.3em;
+  }
+
+  .board__bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-6);
+    padding-top: var(--space-5);
+    border-top: 1px solid #2a2d33;
+    color: var(--board-silk-dim);
+    font-size: var(--step--1);
+  }
+
+  .board__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-5);
+  }
+
+  .board__links a,
+  .board__bottom p a {
+    display: inline-block;
+    padding-block: 0.5rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .connector__pad {
+      transition: none;
+    }
+
+    .connector:hover .connector__pad {
+      transform: none;
+    }
+  }
+</style>

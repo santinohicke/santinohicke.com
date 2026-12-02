@@ -1,0 +1,343 @@
+---
+import { PERFIL } from "../data/perfil";
+import { homePath, pagePath, sectionPath, type Alternates, type Locale } from "../i18n/routes";
+import { ui } from "../i18n/ui";
+import ThemeToggle from "./ThemeToggle.astro";
+
+interface Props {
+  locale: Locale;
+  alternates: Alternates;
+}
+
+const { locale, alternates } = Astro.props;
+const t = ui(locale).nav;
+const pathname = Astro.url.pathname.replace(/\/$/, "") || "/";
+const aboutHref = pagePath("about", locale);
+
+const links = [
+  { id: "proyectos", label: t.projects, href: sectionPath(locale, "proyectos") },
+  { id: "logros", label: t.achievements, href: sectionPath(locale, "logros") },
+  { id: "about", label: t.about, href: aboutHref },
+  { id: "contacto", label: t.contact, href: sectionPath(locale, "contacto"), cta: true },
+] as const;
+const isCurrent = (href: string): boolean => href.replace(/\/$/, "") === pathname;
+---
+
+<header class="nav-wrap">
+  <nav class="nav" aria-label={t.label}>
+    <a class="nav__logo" href={homePath(locale)} aria-label={`${PERFIL.nombre} · ${t.home}`}>
+      <span aria-hidden="true">SH</span>
+    </a>
+
+    <ul class="nav__links">
+      {links.map((link) => (
+        <li>
+          <a
+            class:list={["nav__link", { "nav__link--cta": "cta" in link }]}
+            href={link.href}
+            aria-current={isCurrent(link.href) ? "page" : undefined}
+          >
+            {link.label}
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    <div class="nav__tools">
+      <div class="lang" role="group" aria-label={t.language}>
+        <a
+          class="lang__item"
+          href={alternates.es}
+          hreflang="es"
+          lang="es"
+          aria-current={locale === "es" ? "true" : undefined}
+        >
+          ES
+        </a>
+        <a
+          class="lang__item"
+          href={alternates.en}
+          hreflang="en"
+          lang="en"
+          aria-current={locale === "en" ? "true" : undefined}
+        >
+          EN
+        </a>
+      </div>
+      <ThemeToggle label={t.theme} />
+
+      <details class="nav__menu" data-nav-menu>
+        <summary class="nav__menu-button" aria-label={t.menu}>
+          <span class="nav__bars" aria-hidden="true"></span>
+        </summary>
+        <ul class="nav__sheet">
+          {links.map((link) => (
+            <li>
+              <a
+                class:list={["nav__sheet-link", { "nav__sheet-link--cta": "cta" in link }]}
+                href={link.href}
+                aria-current={isCurrent(link.href) ? "page" : undefined}
+              >
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </div>
+  </nav>
+</header>
+
+<script>
+  import "../scripts/nav";
+</script>
+
+<style>
+  .nav-wrap {
+    position: fixed;
+    inset: var(--space-3) 0 auto;
+    z-index: 50;
+    display: flex;
+    justify-content: center;
+    padding-inline: var(--gutter);
+    pointer-events: none;
+  }
+
+  .nav {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.375rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--surface) 74%, transparent);
+    box-shadow: var(--shadow-card);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+    pointer-events: auto;
+  }
+
+  .nav__logo {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--r-pill);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+  }
+
+  .nav__logo:hover {
+    background: var(--accent-hover);
+  }
+
+  .nav__links {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .nav__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border-radius: var(--r-pill);
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color 160ms var(--ease);
+  }
+
+  .nav__link:hover,
+  .nav__link[aria-current="page"] {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+
+  .nav__link--cta {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .nav__link--cta:hover {
+    background: var(--accent-hover);
+    color: var(--on-accent);
+  }
+
+  .nav__tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding-inline-start: var(--space-2);
+    border-inline-start: 1px solid var(--line);
+  }
+
+  .lang {
+    display: flex;
+    align-items: center;
+  }
+
+  .lang__item {
+    display: grid;
+    place-items: center;
+    min-width: 2.25rem;
+    min-height: 2.75rem;
+    padding-inline: 0.25rem;
+    border-radius: var(--r-pill);
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .lang__item:hover {
+    color: var(--accent-text);
+  }
+
+  .lang__item[aria-current="true"] {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--accent-text);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.35em;
+  }
+
+  /* Menú del celu */
+  .nav__menu {
+    display: none;
+  }
+
+  .nav__menu-button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--r-pill);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .nav__menu-button::-webkit-details-marker {
+    display: none;
+  }
+
+  .nav__menu-button:hover {
+    background: var(--accent-soft);
+  }
+
+  .nav__bars,
+  .nav__bars::before,
+  .nav__bars::after {
+    display: block;
+    width: 1.125rem;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--ink);
+    transition:
+      transform 200ms var(--ease),
+      background-color 200ms var(--ease);
+  }
+
+  .nav__bars {
+    position: relative;
+  }
+
+  .nav__bars::before,
+  .nav__bars::after {
+    content: "";
+    position: absolute;
+    left: 0;
+  }
+
+  .nav__bars::before {
+    top: -6px;
+  }
+
+  .nav__bars::after {
+    top: 6px;
+  }
+
+  .nav__menu[open] .nav__bars {
+    background: transparent;
+  }
+
+  .nav__menu[open] .nav__bars::before {
+    transform: translateY(6px) rotate(45deg);
+  }
+
+  .nav__menu[open] .nav__bars::after {
+    transform: translateY(-6px) rotate(-45deg);
+  }
+
+  .nav__sheet {
+    position: absolute;
+    inset: calc(100% + var(--space-2)) 0 auto;
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-lift);
+  }
+
+  .nav__sheet-link {
+    display: flex;
+    align-items: center;
+    min-height: 3rem;
+    padding: 0 var(--space-5);
+    border-radius: var(--r-pill);
+    color: var(--ink);
+    font-size: var(--step-1);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .nav__sheet-link:hover,
+  .nav__sheet-link[aria-current="page"] {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+
+  .nav__sheet-link--cta {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .nav__sheet-link--cta:hover {
+    background: var(--accent-hover);
+    color: var(--on-accent);
+  }
+
+  @media (max-width: 767px) {
+    .nav-wrap {
+      padding-inline: var(--space-3);
+    }
+
+    .nav {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .nav__links {
+      display: none;
+    }
+
+    .nav__tools {
+      margin-inline-start: auto;
+    }
+
+    .nav__menu {
+      display: block;
+    }
+  }
+</style>

@@ -1,0 +1,101 @@
+---
+// Botón de tema (sol/luna). Sin JS no hace nada, así que queda oculto hasta que corre el script (clase `js`).
+// El ícono muestra la acción: luna en claro (pasar a oscuro), sol en oscuro (pasar a claro).
+interface Props {
+  label: string;
+}
+const { label } = Astro.props;
+---
+
+<button
+  type="button"
+  class="theme-toggle"
+  data-theme-toggle
+  aria-label={label}
+  aria-pressed="false"
+>
+  <svg
+    class="theme-toggle__icon theme-toggle__icon--moon"
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.75"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"></path>
+  </svg>
+  <svg
+    class="theme-toggle__icon theme-toggle__icon--sun"
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.75"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="4"></circle>
+    <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"></path>
+  </svg>
+</button>
+
+<script>
+  import "../scripts/theme";
+</script>
+
+<style>
+  .theme-toggle {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    visibility: hidden;
+    transition: background-color 160ms var(--ease);
+  }
+
+  :global(.js) .theme-toggle {
+    visibility: visible;
+  }
+
+  .theme-toggle:hover {
+    background: var(--accent-soft);
+  }
+
+  .theme-toggle__icon {
+    grid-area: 1 / 1;
+  }
+
+  .theme-toggle__icon--sun {
+    display: none;
+  }
+
+  :global(:root[data-theme="oscuro"]) .theme-toggle__icon--sun {
+    display: block;
+  }
+
+  :global(:root[data-theme="oscuro"]) .theme-toggle__icon--moon {
+    display: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="claro"])) .theme-toggle__icon--sun {
+      display: block;
+    }
+
+    :global(:root:not([data-theme="claro"])) .theme-toggle__icon--moon {
+      display: none;
+    }
+  }
+</style>

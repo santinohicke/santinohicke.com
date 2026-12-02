@@ -1,0 +1,65 @@
+---
+// Layout común: <head> (con slot para SEO de T2), tema sin flash, grilla de fondo, nav flotante, <main> y footer.
+import "@fontsource-variable/space-grotesk";
+import "@fontsource-variable/inter";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/600.css";
+import "../styles/global.css";
+import titleFont from "@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url";
+import Footer from "../components/Footer.astro";
+import GridBackground from "../components/GridBackground.astro";
+import Nav from "../components/Nav.astro";
+import { ui } from "../i18n/ui";
+import { homeAlternates, type Alternates, type Locale } from "../i18n/routes";
+import { HEAD_SCRIPT } from "../lib/head-script";
+
+interface Props {
+  title: string;
+  description?: string;
+  locale?: Locale;
+  /** Rutas es/en de esta misma página (selector de idioma y, en T2, hreflang). */
+  alternates?: Alternates;
+}
+
+const { title, description, locale = "es", alternates = homeAlternates() } = Astro.props;
+const t = ui(locale);
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline set:html={HEAD_SCRIPT}></script>
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f5f7fa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0d14" media="(prefers-color-scheme: dark)" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={titleFont} as="font" type="font/woff2" crossorigin />
+    <!-- T2: canonical, hreflang, Open Graph, Twitter y JSON-LD entran por acá. -->
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">
+      {t.site.skipToContent}
+    </a>
+    <GridBackground />
+    <Nav locale={locale} alternates={alternates} />
+    <main id="contenido">
+      <slot />
+    </main>
+    <Footer locale={locale} />
+    <script>
+      import "../scripts/reveal";
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  main {
+    position: relative;
+    z-index: 1;
+  }
+</style>
