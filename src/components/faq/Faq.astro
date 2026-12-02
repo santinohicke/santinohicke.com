@@ -1,0 +1,72 @@
+---
+// Bloque de preguntas frecuentes (brief §11.4). HTML estático completo sin JS; T2 conecta FAQPage JSON-LD desde src/content/paginas/faq.ts.
+import { getFaqItems, type FaqItem } from "../../content/paginas/faq";
+import type { Locale } from "../../i18n/routes";
+
+interface Props {
+  locale: Locale;
+  title: string;
+  headingId?: string;
+  items?: readonly FaqItem[];
+}
+
+const { locale, title, headingId = "faq-titulo", items = getFaqItems(locale) } = Astro.props;
+---
+
+<section class="faq" id="preguntas" aria-labelledby={headingId} data-faq>
+  <h2 class="faq__title" id={headingId}>
+    {title}
+  </h2>
+  <dl class="faq__list">
+    {items.map((item) => (
+      <div class="faq__item" id={item.id} data-faq-item>
+        <dt class="faq__q" data-faq-question>
+          {item.question}
+        </dt>
+        <dd class="faq__a" data-faq-answer>
+          <p>{item.answer}</p>
+        </dd>
+      </div>
+    ))}
+  </dl>
+</section>
+
+<style>
+  .faq {
+    margin-top: var(--space-8);
+  }
+
+  .faq__title {
+    font-size: var(--step-3);
+  }
+
+  .faq__list {
+    display: grid;
+    gap: var(--space-4);
+    margin: var(--space-5) 0 0;
+  }
+
+  .faq__item {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-5) var(--space-6);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .faq__q {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+  }
+
+  .faq__a {
+    margin: 0;
+    max-width: 65ch;
+    color: var(--ink-2);
+  }
+</style>

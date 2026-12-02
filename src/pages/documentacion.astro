@@ -1,0 +1,214 @@
+---
+import { Image } from "astro:assets";
+import tallerSlide from "../assets/fotos/taller-sdd-speckit.png";
+import { getDocumentacionContent } from "../content/paginas/documentacion";
+import { homePath, pageAlternates, pagePath, type Locale } from "../i18n/routes";
+import { ui } from "../i18n/ui";
+import Base from "../layouts/Base.astro";
+
+interface Props {
+  locale?: Locale;
+}
+
+const { locale = "es" } = Astro.props;
+const content = getDocumentacionContent(locale);
+const t = ui(locale);
+const llmsPath = locale === "en" ? "/en/llms.txt" : "/llms.txt";
+---
+
+<Base
+  title={content.metaTitle}
+  description={content.metaDescription}
+  locale={locale}
+  alternates={pageAlternates("docs")}
+>
+  <article class="page container">
+    <a class="page__back" href={homePath(locale)}>
+      <span aria-hidden="true">←</span>
+      {t.pages.backHome}
+    </a>
+
+    <header class="page__head">
+      <h1 class="page__title">{content.title}</h1>
+      <p class="page__lead">{content.lead}</p>
+      <ul class="page__actions">
+        <li>
+          <a class="btn btn--primary" href={content.repoUrl} target="_blank" rel="noopener">
+            {content.repoLabel} <span aria-hidden="true">↗</span>
+          </a>
+        </li>
+        <li>
+          <a class="btn" href={content.icarusRepoUrl} target="_blank" rel="noopener">
+            {content.icarusLabel} <span aria-hidden="true">↗</span>
+          </a>
+        </li>
+        <li>
+          <a class="btn" href={llmsPath}>
+            {content.llmsLabel}
+          </a>
+        </li>
+        <li>
+          <a class="btn" href="/llms-full.txt">
+            {content.llmsFullLabel}
+          </a>
+        </li>
+        <li>
+          <a class="btn" href={pagePath("uses", locale)}>
+            {content.usesLabel}
+          </a>
+        </li>
+      </ul>
+    </header>
+
+    <div class="docs-sections">
+      {content.sections.map((sec) => (
+        <section class="doc-section" id={sec.id} aria-labelledby={`sec-${sec.id}`}>
+          <h2 id={`sec-${sec.id}`}>{sec.title}</h2>
+          <div class="doc-section__copy">
+            {sec.paragraphs.map((p) => (
+              <p>{p}</p>
+            ))}
+          </div>
+          {sec.bullets && (
+            <ul class="doc-list">
+              {sec.bullets.map((b) => (
+                <li class="doc-card">
+                  <h3>{b.label}</h3>
+                  <p>{b.text}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+          {sec.id === "sdd" && (
+            <figure class="photo-card">
+              <Image
+                src={tallerSlide}
+                alt={content.sddSlideAlt}
+                widths={[480, 960]}
+                sizes="(min-width: 56rem) 54rem, 94vw"
+                loading="lazy"
+                decoding="async"
+              />
+              <figcaption>{content.sddSlideCaption}</figcaption>
+            </figure>
+          )}
+        </section>
+      ))}
+    </div>
+  </article>
+</Base>
+
+<style>
+  .page {
+    max-width: calc(64rem + var(--gutter) * 2);
+    padding-block: calc(var(--nav-h) + var(--space-8)) var(--space-9);
+  }
+
+  .page__back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    font-weight: 600;
+  }
+
+  .page__head {
+    margin-top: var(--space-5);
+  }
+
+  .page__title {
+    font-size: clamp(2.5rem, 1.8rem + 5vw, 4.75rem);
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+  }
+
+  .page__lead {
+    margin-top: var(--space-4);
+    max-width: 60ch;
+    color: var(--ink-2);
+    font-size: var(--step-1);
+    line-height: 1.5;
+  }
+
+  .page__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+  }
+
+  .docs-sections {
+    display: grid;
+    gap: var(--space-8);
+    margin-top: var(--space-8);
+  }
+
+  .doc-section {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .doc-section h2 {
+    font-size: var(--step-3);
+  }
+
+  .doc-section__copy {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 65ch;
+  }
+
+  .doc-list {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .doc-card {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-5) var(--space-6);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .doc-card h3 {
+    font-size: var(--step-1);
+    line-height: 1.25;
+  }
+
+  .doc-card p {
+    max-width: 65ch;
+    color: var(--ink-2);
+  }
+
+  .photo-card {
+    margin: var(--space-2) 0 0;
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    max-width: 56rem;
+  }
+
+  .photo-card img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--r-media);
+  }
+
+  .photo-card figcaption {
+    margin-top: var(--space-3);
+    padding-inline: var(--space-2);
+    color: var(--ink-2);
+    font-size: var(--step--1);
+  }
+
+  @media (min-width: 52rem) {
+    .doc-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

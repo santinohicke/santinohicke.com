@@ -28,3 +28,20 @@ A team project with a three-part architecture: a field node (ESP32), a central b
 - **Backend:** 48 passing tests covering the API, dashboard, authentication, statistics, export and rate limits (`backend/tests/`).
 - **Load test (November 2026):** over 252,000 stored events, a simulation of 20 dashboards and 10 ESP32s for 60 s had no rejections; the full export of one underpass (84,000 events, 19 MB) took about 3 s.
 - **Project pending:** physical validation of sensors, actuators and power supply on real hardware (`docs/estado.md`).
+
+## 3D presentation
+
+<link rel="stylesheet" href="/alertar/embed.css" />
+<div class="alertar-embed" data-alertar-embed data-alertar-state="poster" data-alertar-src="https://alertar-presentacion.pages.dev/" data-alertar-title="Interactive 3D hardware presentation for AlertAR">
+<div class="alertar-embed__stage" data-alertar-stage>
+<img class="alertar-embed__poster" src="/alertar/poster.jpg" alt="Buenos Aires underpass: poster for the interactive 3D presentation of AlertAR" width="800" height="600" loading="lazy" decoding="async" />
+</div>
+<div class="alertar-embed__bar">
+<p class="alertar-embed__note">Interactive Three.js presentation showing the AlertAR hardware breakdown (use → and ← arrow keys to step through).</p>
+<div class="alertar-embed__actions">
+<button type="button" class="btn btn--primary" data-alertar-trigger>View 3D render</button>
+<a class="btn" href="https://alertar-presentacion.pages.dev/" target="_blank" rel="noopener">Open presentation in new tab <span aria-hidden="true">↗</span></a>
+</div>
+</div>
+</div>
+<script type="module" src="/alertar/embed.js"></script>

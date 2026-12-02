@@ -1,0 +1,361 @@
+---
+import { Image } from "astro:assets";
+import codeandoMate1 from "../assets/fotos/codeando-mate-1.png";
+import perfilFoto from "../assets/fotos/perfil.png";
+import ucaEdificio1 from "../assets/fotos/uca-edificio-1.png";
+import Faq from "../components/faq/Faq.astro";
+import { getFaqItems } from "../content/paginas/faq";
+import { getSobreMiContent } from "../content/paginas/sobre-mi";
+import { homePath, pageAlternates, pagePath, sectionPath, type Locale } from "../i18n/routes";
+import { ui } from "../i18n/ui";
+import Base from "../layouts/Base.astro";
+import { getAhora } from "../lib/content";
+import { formatFecha } from "../lib/format";
+
+interface Props {
+  locale?: Locale;
+}
+
+const { locale = "es" } = Astro.props;
+const content = getSobreMiContent(locale);
+const t = ui(locale);
+const ahora = await getAhora();
+const faqItems = getFaqItems(locale);
+---
+
+<Base
+  title={content.metaTitle}
+  description={content.metaDescription}
+  locale={locale}
+  alternates={pageAlternates("about")}
+>
+  <article class="page container">
+    <a class="page__back" href={homePath(locale)}>
+      <span aria-hidden="true">←</span>
+      {t.pages.backHome}
+    </a>
+
+    <header class="page__head about-head">
+      <div class="about-head__text">
+        <h1 class="page__title">{content.title}</h1>
+        <p class="page__lead">{content.lead}</p>
+        <div class="page__actions">
+          <a class="btn btn--primary" href={sectionPath(locale, "contacto")}>
+            {content.contactCta}
+          </a>
+          <a class="btn" href={pagePath("docs", locale)}>
+            {content.how.docsLink}
+          </a>
+        </div>
+      </div>
+      <Image
+        class="about-head__avatar"
+        src={perfilFoto}
+        alt={content.photoAlt}
+        widths={[240, 480]}
+        sizes="11rem"
+        loading="eager"
+        decoding="async"
+      />
+    </header>
+
+    <section class="page__section about-split" aria-labelledby="quien-soy">
+      <div class="about-split__copy">
+        <h2 id="quien-soy">{content.who.title}</h2>
+        {content.who.paragraphs.map((p) => (
+          <p>{p}</p>
+        ))}
+        <h3>{content.who.interestsTitle}</h3>
+        <ul class="bullet-list">
+          {content.who.interests.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      </div>
+      <figure class="photo-card">
+        <Image
+          src={ucaEdificio1}
+          alt={content.who.campusPhotoAlt}
+          widths={[480, 900]}
+          sizes="(min-width: 56rem) 28rem, 94vw"
+          loading="lazy"
+          decoding="async"
+        />
+        <figcaption>{content.who.campusCaption}</figcaption>
+      </figure>
+    </section>
+
+    <section class="page__section about-cards" aria-labelledby="ahora-sobre-mi">
+      <div class="panel">
+        <h2 id="ahora-sobre-mi">{content.now.title}</h2>
+        <p class="panel__meta">
+          {t.intro.updated}{" "}
+          <time datetime={ahora.actualizado}>{formatFecha(ahora.actualizado, locale)}</time>
+        </p>
+        <ul class="bullet-list">
+          {ahora.items.map((item) => (
+            <li>{locale === "en" ? item.en : item.es}</li>
+          ))}
+        </ul>
+        <a class="panel__link" href={sectionPath(locale, "logros")}>
+          {content.now.achievementsLink} <span aria-hidden="true">→</span>
+        </a>
+      </div>
+
+      <div class="panel" aria-labelledby="idiomas-titulo">
+        <h2 id="idiomas-titulo">{content.languages.title}</h2>
+        <dl class="lang-list">
+          {content.languages.items.map((lang) => (
+            <div class="lang-list__row">
+              <dt>{lang.name}</dt>
+              <dd>{lang.detail}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+
+    <section class="page__section about-split" aria-labelledby="como-trabajo">
+      <div class="about-split__copy">
+        <h2 id="como-trabajo">{content.how.title}</h2>
+        {content.how.paragraphs.map((p) => (
+          <p>{p}</p>
+        ))}
+        <div class="inline-links">
+          <a href={pagePath("docs", locale)}>
+            {content.how.docsLink} <span aria-hidden="true">→</span>
+          </a>
+          <a href={pagePath("uses", locale)}>
+            {content.how.usesLink} <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+      <figure class="photo-card">
+        <Image
+          src={codeandoMate1}
+          alt={content.how.workPhotoAlt}
+          widths={[480, 900]}
+          sizes="(min-width: 56rem) 28rem, 94vw"
+          loading="lazy"
+          decoding="async"
+        />
+        <figcaption>{content.how.workCaption}</figcaption>
+      </figure>
+    </section>
+
+    <Faq locale={locale} title={content.faqTitle} items={faqItems} />
+  </article>
+</Base>
+
+<style>
+  .page {
+    max-width: calc(64rem + var(--gutter) * 2);
+    padding-block: calc(var(--nav-h) + var(--space-8)) var(--space-9);
+  }
+
+  .page__back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    font-weight: 600;
+  }
+
+  .page__head {
+    margin-top: var(--space-5);
+  }
+
+  .page__title {
+    font-size: clamp(2.5rem, 1.8rem + 5vw, 4.75rem);
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+  }
+
+  .page__lead {
+    margin-top: var(--space-4);
+    max-width: 58ch;
+    color: var(--ink-2);
+    font-size: var(--step-1);
+    line-height: 1.5;
+  }
+
+  .page__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+  }
+
+  .about-head {
+    display: grid;
+    gap: var(--space-6);
+    align-items: center;
+  }
+
+  .about-head__avatar {
+    width: 10rem;
+    height: 10rem;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: top center;
+    box-shadow: var(--shadow-card);
+  }
+
+  .page__section {
+    margin-top: var(--space-8);
+  }
+
+  .page__section h2 {
+    font-size: var(--step-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .page__section h3 {
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-3);
+    font-size: var(--step-1);
+  }
+
+  .about-split {
+    display: grid;
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .about-split__copy {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 65ch;
+  }
+
+  .bullet-list {
+    display: grid;
+    gap: var(--space-3);
+    padding-inline-start: var(--space-5);
+    list-style: disc;
+  }
+
+  .bullet-list li::marker {
+    color: var(--accent-text);
+  }
+
+  .photo-card {
+    margin: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .photo-card img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--r-media);
+    object-fit: cover;
+  }
+
+  .photo-card figcaption {
+    margin-top: var(--space-3);
+    padding-inline: var(--space-2);
+    color: var(--ink-2);
+    font-size: var(--step--1);
+  }
+
+  .about-cards {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .panel {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    padding: var(--space-6);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .panel h2 {
+    margin-bottom: 0;
+  }
+
+  .panel__meta {
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+  }
+
+  .panel__link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    font-weight: 600;
+  }
+
+  .lang-list {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+  }
+
+  .lang-list__row {
+    display: grid;
+    gap: var(--space-1);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .lang-list__row:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .lang-list dt {
+    font-family: var(--font-display);
+    font-weight: 700;
+  }
+
+  .lang-list dd {
+    margin: 0;
+    color: var(--ink-2);
+  }
+
+  .inline-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-6);
+    margin-top: var(--space-2);
+  }
+
+  .inline-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    font-weight: 600;
+  }
+
+  @media (min-width: 52rem) {
+    .about-head {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .about-head__avatar {
+      width: 11.5rem;
+      height: 11.5rem;
+    }
+
+    .about-split {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    }
+
+    .about-cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
