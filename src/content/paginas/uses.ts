@@ -72,7 +72,7 @@ const ES: UsesContent = {
       },
       {
         label: "Editores y clientes",
-        detail: "VS Code, Cursor y Claude Desktop (conectado al UCA MCP local).",
+        detail: "VS Code en Windows.",
       },
       {
         label: "Infraestructura",
@@ -133,7 +133,7 @@ const EN: UsesContent = {
       },
       {
         label: "Editors and clients",
-        detail: "VS Code, Cursor, and Claude Desktop (connected to local UCA MCP).",
+        detail: "VS Code on Windows.",
       },
       {
         label: "Infrastructure",
