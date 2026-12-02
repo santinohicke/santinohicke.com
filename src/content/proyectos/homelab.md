@@ -32,7 +32,7 @@ Desplegar proyectos personales (Tex AI, backend de AlertAR), automatización del
 
 El proyecto se divide en dos repositorios públicos: la infraestructura declarativa (`homelab-infrastructure`) y una PWA de monitoreo y operaciones (`homelab-dashboard`).
 
-- **Infraestructura (`homelab-infrastructure`):** servidor con Ubuntu Server 24.04 LTS y Docker Compose sobre red bridge aislada. Corre Nginx Proxy Manager (TLS 1.3), Vaultwarden, Home Assistant, Uptime Kuma, Portainer CE, Fail2ban y Pi-hole, con acceso remoto vía Tailscale y publicación con Tailscale Funnel detrás de proxies en Cloudflare Pages.
+- **Infraestructura (`homelab-infrastructure`):** servidor con Ubuntu Server (22.04 / 24.04 LTS) y Docker Compose sobre red bridge aislada. Corre Nginx Proxy Manager (TLS 1.3), Vaultwarden, Home Assistant, Uptime Kuma, Portainer CE, Fail2ban y Pi-hole, con acceso remoto vía Tailscale y publicación con Tailscale Funnel detrás de proxies en Cloudflare Pages.
 - **Dashboard (`homelab-dashboard`):** frontend en React 19 + Tailwind CSS v4 (Vite) sobre backend en Python stdlib. Incluye rack 3D interactivo de contenedores con logs en vivo y acciones vía Portainer API, monitoreo Uptime Kuma, desglose de SSD, estimador de consumo eléctrico en pesos argentinos, DropZone local entre PC e iPhone, radar autónomo de pasantías IT y radar de eventos tech presenciales en Buenos Aires.
 
 ## Decisiones técnicas
@@ -45,7 +45,6 @@ El proyecto se divide en dos repositorios públicos: la infraestructura declarat
 
 - **Generación completa de HTML por LLM:** inicialmente el generador de CV le pedía el HTML entero al modelo, lo que demoraba 26–82 s y rompía el formato; pasarlo a selección JSON en 2 pasos bajó el tiempo a ~12 s y eliminó fallos de maquetación.
 - **Falsos positivos en el visor de logs:** nombres de contenedores como `fail2ban` o líneas ICMP como `0 errors` disparaban alertas rojas hasta introducir un clasificador semántico por prioridad (`getLogLineClass`).
-- **Filtros ignorados en la búsqueda de LinkedIn:** el buscador público ignoraba parámetros `f_JT` y `f_E`, por lo que hubo que validar títulos con límites de palabra para evitar falsos positivos como `Internal` o `International`.
 
 ## Resultados
 

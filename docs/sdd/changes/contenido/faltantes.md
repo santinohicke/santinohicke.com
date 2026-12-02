@@ -40,3 +40,7 @@ Registro de datos, secciones omitidas y archivos que no figuran en `docs/sdd/bri
 - **Homelab:** procesador Intel ~16W–22W (~92% de ahorro estimado), retención de backups de 14 días, recuperación < 5 min, generación de CV 26–82 s → ~12 s y PDFs de 90–125 KB (`github.com/santinohicke/homelab-infrastructure` y `homelab-dashboard` READMEs).
 - **Novate:** 3% comisión de plataforma, 65 tests con LiteSVM, límites de subida R2/KV (5 min firma, 1 MB, 5/h wallet, 20/día IP, 10.000/mes, 1 GB total) y 2.º puesto en Argentina en la Dev3pack Global Hackathon 2026 (`github.com/santinohicke/novate` README, `SECURITY.md` y brief §6–§7).
 - **Cambridge C1 Advanced:** examen 2023-11-29 en Buenos Aires, Grade B, puntaje 196 (`Desktop/Portfolio/C1_Advanced.pdf`).
+
+## Ajustes del orquestador tras la revisión (2026-12-02)
+- Homelab: se quitó «Filtros ignorados en la búsqueda de LinkedIn» (sin fuente en los README públicos) y la versión de Ubuntu quedó como en el README (22.04 / 24.04).
+- Cambridge C1: se omitieron la nota (Grade B) y el puntaje (196) hasta que Santino confirme si los quiere publicar.
