@@ -1,0 +1,53 @@
+name: Deploy
+
+# Deploy a Cloudflare Pages (proyecto `santinohicke`) en cada push a main y como preview en cada PR.
+# Si faltan los secrets, el job FALLA a propósito: nunca se saltea el deploy en silencio (lección de Icarus).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  deployments: write
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Exigir secrets de Cloudflare
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
+            echo "::error::Faltan CLOUDFLARE_API_TOKEN y/o CLOUDFLARE_ACCOUNT_ID en los secrets del repo."
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Deploy a Cloudflare Pages
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=santinohicke --branch=${{ github.head_ref || github.ref_name }}
+      - name: Verificar el sitio en vivo (solo main)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          sleep 20
+          curl -sf https://santinohicke.pages.dev/ | grep -q "Santino Hickethier"
+          for p in llms.txt robots.txt sitemap-index.xml; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' https://santinohicke.pages.dev/$p)" = "200"
+          done
