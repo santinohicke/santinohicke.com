@@ -46,3 +46,16 @@
 - Riesgo: normal
 - Skills: cloudflare-pages
 - Depende de: T1, T2, T3, T4
+
+## Anexo: fotos que mandó Santino (2026-12-02), en `src/assets/fotos/`
+Usarlas solo donde suman (no hace falta usar todas), siempre con `astro:assets` (AVIF/WebP responsivos) y `alt` descriptivo sin inventar:
+- `perfil.png`: foto de perfil (brief §9: «chica y redonda» en la intro o en «Sobre mí»).
+- `uca-edificio-1.png`, `uca-edificio-2.png`: edificios de la UCA (Puerto Madero). Buenas para «Sobre mí» (dónde estudia).
+- `codeando-mate-1.png`, `codeando-mate-2.png`: codeando con mate. Para «Sobre mí» o «Uses».
+- `charla.png`: una charla en la UCA. No afirmar quién expone; alt neutral («charla en la UCA»).
+- `taller-sdd-speckit.png`: diapositiva del taller de SDD e IDD (Spec-Kit con harness). Para el logro del taller (participante) o «Documentación».
+- `orquestacion-agentes.png`: tabla «Claude 5.5 + Gemini 4» de quién hace cada tarea. Para «Uses» o «Documentación».
+- `dev3pack-certificado.png` y `dev3pack-podio-argentina.jpg`: certificado de participación (noviembre 2026, «Built Novate») y podio de Argentina (Novate 2.º, accelerator). Para el logro de Dev3pack y la página de Novate.
+- `times-square.png`: foto en Times Square (también es su perfil de X). Opcional en «Sobre mí».
+- Logos e imágenes de cada proyecto: en las carpetas `public/`, `media/` o `assets/` de cada repo local (`Desktop/MCP UCA - Front-End`, `Desktop/Icarus`, `Desktop/Tex AI`, `Desktop/Github/alertar`, `Desktop/Novate`, `Desktop/Homelab` solo README públicos). Se pueden copiar logos PNG/SVG a la página de cada proyecto. **Nunca** abrir `HOMELAB_MASTER_CONTEXT.md`.
+- No usar el banner de X (es una foto de stock con licencia dudosa).
