@@ -39,3 +39,11 @@ Reemplaza lo que contradiga a los criterios 4, 6 y 7. [usuario]
 17. **Sin gráfica en la telemetría:** se saca la mini gráfica que se desplaza; quedan los valores (altura, velocidad vertical, empuje, ángulo).
 Los criterios 1, 2, 3, 5, 8, 9 y 10 siguen vigentes (actualizar tests y `medicion.md`: peso y fps de nuevo).
 18. **Motor de física de las letras: `planck` 1.5.1 en vez de Rapier** (stack.md). Se quita `@dimforge/rapier2d-compat`. El cohete es un cuerpo `kinematic` de planck. Presupuesto ≤ 100 KB gzip del motor; medirlo en `medicion.md` junto al peso anterior. Los criterios 2, 3 y 5 se cumplen igual con planck.
+
+## Iteración 3: segunda prueba de Santino (2026-12-02)
+[usuario]
+19. **Portada más baja y cohete visible de entrada:** menos espacio negro (más bajo que `clamp(30rem, 68svh, 48rem)`); el cohete arranca más abajo, se ve apenas entrás a la página y aterriza más rápido (objetivo: posado en ≤ 8 s). Si hace falta, arrancar el episodio de Icarus ya avanzado o con una config/semilla que empiece más bajo, sin tocar su física; documentar en `medicion.md`.
+20. **Bug de selección:** al sacar las letras de lugar y arrastrar o hacer click donde estaban, aparece seleccionado (azul) el `<h1>` real escondido. Con la física activa, el `<h1>` queda accesible para lectores de pantalla y SEO pero no visible ni seleccionable (`user-select: none`, texto transparente o visualmente oculto) y el arrastre nunca selecciona texto.
+21. **Aterrizar fuera de la plataforma:** si el cohete toca fuera de la plataforma, se apoya en el piso (el mismo piso invisible de las letras), no queda flotando a la altura de la plataforma.
+22. **Un solo juego de teclas en la imagen:** el gráfico muestra solo las flechas (← ↑ → ↓). WASD sigue funcionando pero no se dibuja.
+23. **Flechas sin scroll:** mientras «Tomar el control» está activo, las flechas, la barra espaciadora y WASD no hacen scroll de la página (`preventDefault`). ↓ / S = bajar más rápido (de forma controlada). Al «Soltar», el teclado vuelve a hacer scroll normal.
