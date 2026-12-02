@@ -1,11 +1,12 @@
-/* Prototipo de la portada. Colores y tipografía son provisorios: los finales salen de «direccion-visual». */
+/* Portada. Usa los tokens de E · Cobalto (tokens.css): el nombre en Space Grotesk, la telemetría en IBM Plex Mono.
+   El fondo es transparente para que se vea la grilla del sitio; el cohete toma sus colores de acá (ver stage.ts). */
 .hero {
-  --hero-bg: light-dark(#f2f1ec, #0a0d12);
-  --hero-ink: light-dark(#12151a, #eceff4);
-  --hero-muted: color-mix(in srgb, var(--hero-ink) 66%, var(--hero-bg));
-  --hero-line: color-mix(in srgb, var(--hero-ink) 22%, transparent);
-  --hero-accent: light-dark(#c2410c, #f2b35c);
-  --hero-mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --hero-ink: var(--ink);
+  --hero-muted: var(--ink-2);
+  --hero-line: var(--line-strong);
+  --hero-accent: var(--accent-text);
+  --hero-mono: var(--font-mono);
+  --hero-display: var(--font-display);
   --pad-w: min(20%, 24rem);
   --pad-h: 12px;
   --hero-name-size: clamp(2.5rem, 8.4vw, 10.5rem);
@@ -17,8 +18,6 @@
   height: clamp(24rem, 50svh, 34rem);
   min-height: calc(var(--hero-name-size) * 2 + 8rem);
   overflow: hidden;
-  color-scheme: light dark;
-  background: var(--hero-bg);
   color: var(--hero-ink);
   accent-color: var(--hero-accent);
   font-family: var(--hero-mono);
@@ -31,8 +30,8 @@
   bottom: 1rem;
   margin: 0;
   width: min-content;
-  font-family: var(--hero-mono);
-  font-weight: 800;
+  font-family: var(--hero-display);
+  font-weight: 700;
   font-size: var(--hero-name-size);
   /* Solo separa las dos líneas del nombre. Las letras físicas (.hero__letter) usan `line-height: normal` a
      propósito: se posicionan con el rectángulo del glifo, que no depende del interlineado. */
@@ -71,8 +70,8 @@
   margin: 0;
   padding: 0;
   font: inherit;
-  font-family: var(--hero-mono);
-  font-weight: 800;
+  font-family: var(--hero-display);
+  font-weight: 700;
   font-size: var(--hero-name-size);
   line-height: normal;
   letter-spacing: 0;
@@ -93,7 +92,7 @@
 /* Plataforma de aterrizaje: parte de la composición, apoyada en el piso a la derecha del nombre. */
 .hero__pad {
   position: absolute;
-  left: calc(64% - var(--pad-w) / 2);
+  left: calc(var(--pad-x, 64%) - var(--pad-w) / 2);
   bottom: 0;
   width: var(--pad-w);
   height: var(--pad-h);
@@ -119,12 +118,36 @@
   right: 0;
 }
 
+/* Póster sin JS o si falla el WASM: el cohete posado sobre la plataforma (misma escala que el vivo: 40 % del alto).
+   Se oculta en cuanto la portada está viva o el póster ya se dibujó en el canvas (reduced motion). */
+.hero__poster {
+  position: absolute;
+  left: var(--pad-x, 64%);
+  bottom: var(--pad-h);
+  height: 40%;
+  width: auto;
+  aspect-ratio: 24 / 42;
+  transform: translateX(-50%);
+  color: var(--hero-ink);
+  pointer-events: none;
+}
+
+.hero[data-hero-state^="live"] .hero__poster,
+.hero[data-poster="canvas"] .hero__poster {
+  display: none;
+}
+
 .hero__canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+
+/* El panel de telemetría solo tiene sentido con la portada viva (sin JS, con error o con reduced motion sería «—»). */
+.hero:not([data-hero-state^="live"]) .hero__panel {
+  display: none;
 }
 
 .hero__panel {
@@ -135,8 +158,8 @@
   width: 15rem;
   padding: 0.75rem 0.9rem;
   border: 1px solid var(--hero-line);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--hero-bg) 82%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
   font-family: var(--hero-mono);
   font-size: 0.75rem;
   line-height: 1.5;
@@ -201,8 +224,8 @@
   min-height: 2.75rem;
   padding: 0 1rem;
   border: 1px solid var(--hero-ink);
-  border-radius: 6px;
-  background: var(--hero-bg);
+  border-radius: var(--r-pill);
+  background: var(--surface);
   color: var(--hero-ink);
   font: inherit;
   font-family: var(--hero-mono);
@@ -213,7 +236,7 @@
 
 .hero__button:hover {
   background: var(--hero-ink);
-  color: var(--hero-bg);
+  color: var(--bg);
 }
 
 .hero__button:focus-visible {
@@ -232,14 +255,27 @@
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
   background: var(--hero-ink);
-  color: var(--hero-bg);
+  color: var(--bg);
   font-family: var(--hero-mono);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 
+/* Debajo de 1200 px la pastilla del nav (centrada, arriba) llega hasta el panel y los controles: bajan. */
+@media (max-width: 1199px) {
+  .hero__panel,
+  .hero__controls {
+    top: 5rem;
+  }
+}
+
 @media (max-width: 767px) {
+  /* En el celu el nombre ocupa casi todo el ancho: la plataforma y el póster pasan al borde derecho. */
+  .hero {
+    --pad-x: 86%;
+  }
+
   .hero__panel {
     width: 11.5rem;
     left: 1rem;

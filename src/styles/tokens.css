@@ -1,0 +1,94 @@
+/*
+ * Tokens de la dirección visual «E · Cobalto» (intent.md de sitio-completo, pedido de Santino 2026-12-02).
+ * Reemplaza el naranja de brief §10. Claro y oscuro con `light-dark()`:
+ *   - sin JS manda el sistema (`color-scheme: light dark` sigue a `prefers-color-scheme`);
+ *   - el toggle fija `data-theme="claro" | "oscuro"` en <html> (script de Base.astro, antes del primer pintado).
+ * El footer con estética de placa y el ESP32 usan `--board-*`, que no cambian con el tema.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Fondos y superficies (fríos) */
+  --bg: light-dark(#f5f7fa, #0a0d14);
+  --surface: light-dark(#ffffff, #141925);
+  --surface-2: light-dark(#eaeef5, #1b2230);
+
+  /* Texto */
+  --ink: light-dark(#0f1420, #eef2f8);
+  --ink-2: light-dark(#5b6474, #97a0b0);
+
+  /* Acento cobalto. `--accent` es el relleno de botones (texto `--on-accent` encima, AA en ambos temas).
+     `--accent-text` es el cobalto para texto, links y bordes de foco: en oscuro sube de luminosidad
+     (mismo tono) porque #1e40af sobre #0a0d14 no llega a AA. */
+  --accent: #1e40af;
+  --accent-hover: light-dark(#1a3799, #2b4fc4);
+  --accent-text: light-dark(#1e40af, #8da7ff);
+  --on-accent: #ffffff;
+  --accent-soft: light-dark(#e3e9fb, #17203b);
+
+  /* Bordes y sombras en capas (contacto + ambiente) */
+  --line: light-dark(rgb(15 20 32 / 0.12), rgb(238 242 248 / 0.14));
+  --line-strong: light-dark(rgb(15 20 32 / 0.28), rgb(238 242 248 / 0.34));
+  --shadow-contact: light-dark(rgb(15 23 42 / 0.07), rgb(0 0 0 / 0.5));
+  --shadow-soft: light-dark(rgb(15 23 42 / 0.09), rgb(0 0 0 / 0.45));
+  --shadow-card: 0 1px 2px var(--shadow-contact), 0 12px 28px var(--shadow-soft);
+  --shadow-lift: 0 1px 2px var(--shadow-contact), 0 20px 40px var(--shadow-soft);
+
+  /* Grilla de fondo (apenas visible) */
+  --grid-cell: 56px;
+  --grid-line: light-dark(rgb(15 20 32 / 0.055), rgb(238 242 248 / 0.05));
+
+  /* Placa (footer y ESP32): negro mate y plateado, iguales en claro y oscuro (brief §10) */
+  --board-bg: #111214;
+  --board-pin: #b8bdc4;
+  --board-pin-hi: #e1e4e8;
+  --board-silk: #e8e8e8;
+  --board-silk-dim: #a9afb7;
+
+  /* Tipografía: títulos Space Grotesk 700, cuerpo Inter, mono IBM Plex Mono */
+  --font-display: "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter Variable", "Inter", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* Escala tipográfica fluida */
+  --step--1: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+  --step-1: clamp(1.125rem, 1.05rem + 0.4vw, 1.3125rem);
+  --step-2: clamp(1.375rem, 1.2rem + 0.9vw, 1.875rem);
+  --step-3: clamp(1.75rem, 1.4rem + 1.8vw, 2.75rem);
+  --step-4: clamp(2.25rem, 1.6rem + 3.2vw, 4rem);
+
+  /* Espaciado (ritmo de 8) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+  --space-9: clamp(4rem, 3rem + 5vw, 8rem);
+
+  /* Radios (brief §10: tarjetas 28, botones en pastilla, media 20) */
+  --r-card: 28px;
+  --r-media: 20px;
+  --r-pill: 999px;
+
+  /* Layout */
+  --gutter: clamp(1rem, 4vw, 3rem);
+  --maxw: 72rem;
+  --nav-h: 3.5rem;
+
+  /* Movimiento (brief §10: 400–600 ms, cubic-bezier(.2,.8,.2,1)) */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --t-reveal: 560ms;
+}
+
+/* El toggle fija el tema; `color-scheme` hace que `light-dark()`, los controles y las barras lo sigan. */
+:root[data-theme="claro"] {
+  color-scheme: light;
+}
+
+:root[data-theme="oscuro"] {
+  color-scheme: dark;
+}
