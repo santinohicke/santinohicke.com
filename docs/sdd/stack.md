@@ -11,7 +11,7 @@ Versiones: `npm view <paquete> version` el 2026-12-01. Toolchain local verificad
 - **Rust → WASM (Icarus):** no se escribe Rust acá. `scripts/sync-icarus.mjs` compila `../Icarus` desde la rama `main` (`npm run wasm`: target `wasm32-unknown-unknown` + `wasm-bindgen --target web`) y copia los artefactos a `src/vendor/icarus/` con un `VERSION` (commit de origen). Se commitean: el CI no necesita Rust. Fuente: brief §5. [usuario]
 
 ## Librerías
-- `@dimforge/rapier2d-compat` 0.21.0: física 2D de las letras (WASM embebido, Rust como Icarus). Alternativa: Matter.js, solo si el prototipo muestra que Rapier pesa demasiado. Fuente: https://rapier.rs/docs/user_guides/javascript/getting_started_js [usuario]
+- **`planck` 1.5.1** (port de Box2D en TypeScript, versión publicada el 2026-10-12): física 2D de las letras y colisión con el cohete como cuerpo cinemático. Reemplaza a `@dimforge/rapier2d-compat` 0.21.0, que en el prototipo pesó 1,22 MB gzip (95 % de la portada). Descartado `matter-js` 0.20.0: sin versiones desde 2024-06 y sin cuerpos cinemáticos nativos. Presupuesto: ≤ 100 KB gzip; si se pasa, se reevalúa. [propuesta aceptada: Santino delegó la elección, 2026-12-01]
 - `@astrojs/sitemap` 3.7.7: sitemap con hreflang. [usuario]
 - `astro-og-canvas` 0.13.3 (o `satori` 0.64.3): imágenes OG por página en build. Se decide en el cambio de OG. [agente, menor]
 - `@fontsource-variable/geist` 5.3.0 y `@fontsource-variable/jetbrains-mono` 5.3.0: fuentes autohospedadas. Provisorias: la tipografía final sale del cambio "dirección visual" (ver roadmap). [usuario: explorar alternativas antes de construir]

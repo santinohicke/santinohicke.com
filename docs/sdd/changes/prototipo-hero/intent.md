@@ -38,3 +38,4 @@ Reemplaza lo que contradiga a los criterios 4, 6 y 7. [usuario]
 16. **Menos aire arriba:** reducir el espacio vacío superior de la portada.
 17. **Sin gráfica en la telemetría:** se saca la mini gráfica que se desplaza; quedan los valores (altura, velocidad vertical, empuje, ángulo).
 Los criterios 1, 2, 3, 5, 8, 9 y 10 siguen vigentes (actualizar tests y `medicion.md`: peso y fps de nuevo).
+18. **Motor de física de las letras: `planck` 1.5.1 en vez de Rapier** (stack.md). Se quita `@dimforge/rapier2d-compat`. El cohete es un cuerpo `kinematic` de planck. Presupuesto ≤ 100 KB gzip del motor; medirlo en `medicion.md` junto al peso anterior. Los criterios 2, 3 y 5 se cumplen igual con planck.
