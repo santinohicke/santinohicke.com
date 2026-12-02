@@ -78,6 +78,18 @@ const es = {
     rights: "© 2026",
     silk: "SANTINOHICKE REV 2026",
   },
+  pages: {
+    backHome: "Volver al inicio",
+  },
+  alertar: {
+    title: "Render 3D de la presentación",
+    description:
+      "Presentación interactiva en Three.js con el despiece de hardware del módulo AlertAR (avanza con las flechas → y ←).",
+    button: "Ver el render 3D",
+    openExternal: "Abrir presentación aparte",
+    iframeTitle: "Presentación interactiva en 3D del hardware de AlertAR",
+    posterAlt: "Paso bajo nivel en CABA: póster de la presentación interactiva en 3D de AlertAR",
+  },
 } as const;
 
 type DeepString<T> = { -readonly [K in keyof T]: T[K] extends string ? string : DeepString<T[K]> };
@@ -155,6 +167,18 @@ const en: Ui = {
     about: "About me",
     rights: "© 2026",
     silk: "SANTINOHICKE REV 2026",
+  },
+  pages: {
+    backHome: "Back to home",
+  },
+  alertar: {
+    title: "3D presentation render",
+    description:
+      "Interactive Three.js presentation showing the AlertAR hardware breakdown (use → and ← arrow keys to step through).",
+    button: "View 3D render",
+    openExternal: "Open presentation in new tab",
+    iframeTitle: "Interactive 3D hardware presentation for AlertAR",
+    posterAlt: "Buenos Aires underpass: poster for the interactive 3D presentation of AlertAR",
   },
 };
 

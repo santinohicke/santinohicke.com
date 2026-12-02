@@ -1,0 +1,310 @@
+---
+import { Image } from "astro:assets";
+import codeandoMate2 from "../assets/fotos/codeando-mate-2.png";
+import orquestacionImg from "../assets/fotos/orquestacion-agentes.png";
+import { getUsesContent } from "../content/paginas/uses";
+import { homePath, pageAlternates, pagePath, type Locale } from "../i18n/routes";
+import { ui } from "../i18n/ui";
+import Base from "../layouts/Base.astro";
+
+interface Props {
+  locale?: Locale;
+}
+
+const { locale = "es" } = Astro.props;
+const content = getUsesContent(locale);
+const t = ui(locale);
+---
+
+<Base
+  title={content.metaTitle}
+  description={content.metaDescription}
+  locale={locale}
+  alternates={pageAlternates("uses")}
+>
+  <article class="page container">
+    <a class="page__back" href={homePath(locale)}>
+      <span aria-hidden="true">←</span>
+      {t.pages.backHome}
+    </a>
+
+    <header class="page__head">
+      <h1 class="page__title">{content.title}</h1>
+      <p class="page__lead">{content.lead}</p>
+      <div class="page__actions">
+        <a class="btn" href={pagePath("docs", locale)}>
+          {content.docsLink} <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </header>
+
+    <section class="page__section" aria-labelledby="orquestacion-titulo">
+      <div class="section-intro">
+        <h2 id="orquestacion-titulo">{content.orchestration.title}</h2>
+        <p class="section-subtitle">{content.orchestration.subtitle}</p>
+        <p>{content.orchestration.intro}</p>
+      </div>
+
+      <div class="orch-grid">
+        <div class="table-card">
+          <table class="orch-table">
+            <thead>
+              <tr>
+                <th scope="col">{content.orchestration.columns.task}</th>
+                <th scope="col">{content.orchestration.columns.model}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {content.orchestration.rows.map((row) => (
+                <tr>
+                  <td>{row.task}</td>
+                  <td>
+                    <span class="chip">{row.model}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="orch-rule">
+            <strong>{content.orchestration.ruleLabel}:</strong> {content.orchestration.ruleText}
+          </p>
+        </div>
+
+        <figure class="photo-card">
+          <Image
+            src={orquestacionImg}
+            alt={content.orchestration.imageAlt}
+            widths={[480, 960]}
+            sizes="(min-width: 56rem) 32rem, 94vw"
+            loading="lazy"
+            decoding="async"
+          />
+          <figcaption>{content.orchestration.imageCaption}</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="page__section env-grid" aria-labelledby="entorno-titulo">
+      <div class="env-copy">
+        <h2 id="entorno-titulo">{content.environment.title}</h2>
+        <dl class="env-list">
+          {content.environment.items.map((item) => (
+            <div class="env-item">
+              <dt>{item.label}</dt>
+              <dd>{item.detail}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <figure class="photo-card">
+        <Image
+          src={codeandoMate2}
+          alt={content.environment.photoAlt}
+          widths={[480, 900]}
+          sizes="(min-width: 56rem) 26rem, 94vw"
+          loading="lazy"
+          decoding="async"
+        />
+        <figcaption>{content.environment.photoCaption}</figcaption>
+      </figure>
+    </section>
+
+    <section class="page__section" aria-labelledby="creditos-titulo">
+      <div class="credit-card">
+        <h2 id="creditos-titulo">{content.credits.title}</h2>
+        <p>{content.credits.text}</p>
+      </div>
+    </section>
+  </article>
+</Base>
+
+<style>
+  .page {
+    max-width: calc(64rem + var(--gutter) * 2);
+    padding-block: calc(var(--nav-h) + var(--space-8)) var(--space-9);
+  }
+
+  .page__back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    font-weight: 600;
+  }
+
+  .page__head {
+    margin-top: var(--space-5);
+  }
+
+  .page__title {
+    font-size: clamp(2.5rem, 1.8rem + 5vw, 4.75rem);
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+  }
+
+  .page__lead {
+    margin-top: var(--space-4);
+    max-width: 60ch;
+    color: var(--ink-2);
+    font-size: var(--step-1);
+    line-height: 1.5;
+  }
+
+  .page__actions {
+    margin-top: var(--space-5);
+  }
+
+  .page__section {
+    margin-top: var(--space-8);
+  }
+
+  .page__section h2 {
+    font-size: var(--step-3);
+  }
+
+  .section-intro {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 65ch;
+  }
+
+  .section-subtitle {
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 600;
+  }
+
+  .orch-grid {
+    display: grid;
+    gap: var(--space-6);
+    margin-top: var(--space-5);
+    align-items: start;
+  }
+
+  .table-card {
+    padding: var(--space-5) var(--space-6);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .orch-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .orch-table th,
+  .orch-table td {
+    padding: var(--space-3) var(--space-2);
+    border-bottom: 1px solid var(--line);
+    text-align: start;
+  }
+
+  .orch-table th {
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 600;
+  }
+
+  .orch-table td:first-child {
+    font-weight: 500;
+  }
+
+  .orch-rule {
+    margin-top: var(--space-4);
+    color: var(--ink-2);
+    font-size: var(--step--1);
+  }
+
+  .orch-rule strong {
+    color: var(--ink);
+  }
+
+  .photo-card {
+    margin: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .photo-card img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--r-media);
+  }
+
+  .photo-card figcaption {
+    margin-top: var(--space-3);
+    padding-inline: var(--space-2);
+    color: var(--ink-2);
+    font-size: var(--step--1);
+  }
+
+  .env-grid {
+    display: grid;
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .env-copy {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .env-list {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+  }
+
+  .env-item {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .env-item dt {
+    font-family: var(--font-display);
+    font-weight: 700;
+  }
+
+  .env-item dd {
+    margin: 0;
+    color: var(--ink-2);
+  }
+
+  .credit-card {
+    display: grid;
+    gap: var(--space-2);
+    max-width: 65ch;
+    padding: var(--space-5) var(--space-6);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+  }
+
+  .credit-card h2 {
+    font-size: var(--step-2);
+  }
+
+  .credit-card p {
+    color: var(--ink-2);
+  }
+
+  @media (min-width: 56rem) {
+    .orch-grid,
+    .env-grid {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    }
+  }
+</style>
