@@ -1,0 +1,104 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { expect, test } from "@playwright/test";
+
+const ASTRO = join(import.meta.dirname, "..", "..", "dist", "_astro");
+
+function gz(file: string): { raw: number; gzip: number } {
+  const bytes = readFileSync(join(ASTRO, file));
+  return { raw: bytes.length, gzip: gzipSync(bytes, { level: 9 }).length };
+}
+
+function pick(pattern: RegExp): string {
+  const found = readdirSync(ASTRO).filter((f) => pattern.test(f));
+  if (found.length !== 1)
+    throw new Error(`se esperaba un archivo para ${pattern}: ${found.join(", ")}`);
+  return found[0] ?? "";
+}
+
+test("peso transferido (gzip nivel 9) de lo que baja el hero", () => {
+  const rows = {
+    "Icarus WASM (.wasm)": gz(pick(/^icarus_wasm_bg\..*\.wasm$/)),
+    "Icarus glue (.js)": gz(pick(/^icarus_wasm\..*\.js$/)),
+    "Rapier compat (.js, WASM en base64)": gz(pick(/^rapier\..*\.js$/)),
+    "JS del hero (loader)": gz(pick(/^Hero\.astro_astro_type_script.*\.js$/)),
+    "JS del hero (stage + letras + cohete + telemetría)": gz(pick(/^stage\..*\.js$/)),
+    "CSS del hero": gz(pick(/^hero\..*\.css$/)),
+    "JetBrains Mono latin (woff2)": gz(pick(/^jetbrains-mono-latin-wght-normal\..*\.woff2$/)),
+  };
+  console.table(
+    Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, { bytes: v.raw, gzip: v.gzip }])),
+  );
+  expect(Object.keys(rows)).toHaveLength(7);
+});
+
+interface Stats {
+  frames: number;
+  fps: number;
+  meanMs: number;
+  p95Ms: number;
+  maxMs: number;
+}
+
+/** Cuenta frames de requestAnimationFrame durante `ms` y resume las diferencias. */
+async function sampleFrames(page: import("@playwright/test").Page, ms: number): Promise<Stats> {
+  return page.evaluate(
+    (duration) =>
+      new Promise<Stats>((resolve) => {
+        const deltas: number[] = [];
+        let last = performance.now();
+        const start = last;
+        const tick = (now: number): void => {
+          deltas.push(now - last);
+          last = now;
+          if (now - start < duration) {
+            requestAnimationFrame(tick);
+            return;
+          }
+          const sorted = [...deltas].sort((a, b) => a - b);
+          const mean = deltas.reduce((s, d) => s + d, 0) / deltas.length;
+          resolve({
+            frames: deltas.length,
+            fps: 1000 / mean,
+            meanMs: mean,
+            p95Ms: sorted[Math.floor(sorted.length * 0.95)] ?? mean,
+            maxMs: sorted[sorted.length - 1] ?? mean,
+          });
+        };
+        requestAnimationFrame(tick);
+      }),
+    ms,
+  );
+}
+
+for (const rate of [1, 4]) {
+  test(`fps con CPU throttling ${rate}x (Chromium headless, 1440×900)`, async ({ page }) => {
+    await page.goto("/lab/hero");
+    await expect(page.locator("[data-hero]")).toHaveAttribute("data-hero-state", "live-desktop", {
+      timeout: 30_000,
+    });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate });
+
+    // Dos ventanas: descenso con las letras quietas (0–8 s) y aterrizaje con el escape sobre las letras (8–20 s).
+    const descent = await sampleFrames(page, 8_000);
+    const landing = await sampleFrames(page, 12_000);
+    const heroOwn = await page.locator("[data-hero]").getAttribute("data-running");
+    const fmt = (s: Stats): Record<string, string | number> => ({
+      frames: s.frames,
+      fps: Number(s.fps.toFixed(1)),
+      "media ms": Number(s.meanMs.toFixed(1)),
+      "p95 ms": Number(s.p95Ms.toFixed(1)),
+      "máx ms": Number(s.maxMs.toFixed(1)),
+    });
+    console.log(`CPU ${rate}x · running=${heroOwn}`);
+    console.table({
+      "descenso (0–8 s)": fmt(descent),
+      "aterrizaje y escape (8–20 s)": fmt(landing),
+    });
+    const worst = Math.min(descent.fps, landing.fps);
+    // Meta de vision.md con CPU 4x: ≥ 30 fps (indicativo; el gate real es la notebook de Santino).
+    if (rate === 4) expect(worst).toBeGreaterThanOrEqual(30);
+  });
+}
