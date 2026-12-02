@@ -7,6 +7,7 @@ test.describe("home sin JS", () => {
     await page.goto("/");
     const h1 = page.locator("h1");
     await expect(h1).toHaveCount(1);
+    await expect(h1).toBeVisible();
     await expect(h1).toHaveText("Santino Hickethier");
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
   });
