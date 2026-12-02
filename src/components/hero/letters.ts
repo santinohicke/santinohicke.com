@@ -179,6 +179,7 @@ export class Letters {
     const letter = this.letters.find((l) => l.el === el);
     if (!el || !letter) return;
     e.preventDefault();
+    window.getSelection()?.removeAllRanges(); // un arrastre nunca deja texto seleccionado
     el.setPointerCapture(e.pointerId);
     const p = this.pointerToStage(e);
     const c = this.placement(letter);

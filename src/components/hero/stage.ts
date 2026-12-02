@@ -8,9 +8,10 @@
 // termina el episodio al tocar el suelo) con una plataforma virtual a la altura inicial: ver `launch`.
 import type * as Planck from "planck";
 import { assistCommand, type AssistLimits } from "../../lib/hero/assist";
-import { CONTROL_KEYS, KeyIntent, NO_INTENT } from "../../lib/hero/controls";
+import { KeyIntent, NO_INTENT, capturesKey } from "../../lib/hero/controls";
 import { exhaustField, exhaustPush, type ExhaustParams } from "../../lib/hero/exhaust";
 import { MAX_FRAME_MS, advance } from "../../lib/hero/fixedstep";
+import { groundDropPx, groundLevelM } from "../../lib/hero/ground";
 import type { HeroMode } from "../../lib/hero/modes";
 import { RocketBody, type RocketPlacement } from "../../lib/hero/rocketbody";
 import { pxPerMeter, type Frame } from "../../lib/hero/scale";
@@ -23,8 +24,8 @@ import {
 } from "../../lib/hero/stageworld";
 import { FpsMeter } from "./fps";
 import { Letters } from "./letters";
-import { drawRocket, fitCanvas, poseAt, type Palette } from "./render";
-import { Flight, loadIcarus, randomSeed } from "./rocket";
+import { drawRocket, fitCanvas, poseAt, type Nozzle, type Palette, type Pose } from "./render";
+import { Flight, loadIcarus, randomSeed, startAutopilotFlight } from "./rocket";
 import { TelemetryPanel } from "./telemetry";
 
 const PHYSICS_MS = STEP * 1000;
@@ -36,6 +37,12 @@ const EXHAUST_MAX_DELTA_V = 1;
 /** Vuelo asistido: toque virtual de la plataforma (m y m/s), reserva de combustible y margen del techo. */
 const TOUCH_ALTITUDE = 0.05;
 const TOUCH_MAX_VY = 0.5;
+/** Un toque más rápido que esto no cuenta como aterrizaje (el control sigue frenando)... */
+const TOUCH_MIN_VY = -2;
+/** ...salvo que ya haya atravesado el suelo por más de esto (m): ahí se da por posado igual. */
+const TOUCH_PENETRATION = 1;
+/** Caída (s) del cohete del autopilot que tocó fuera de la plataforma hasta apoyarse en el piso. */
+const FALL_S = 0.18;
 const PROPELLANT_RESERVE_KG = 700;
 const PROPELLANT_PER_METER_KG = 30;
 const CEILING_MARGIN = 0.06;
@@ -170,7 +177,8 @@ export async function mountHero(
   const fps = FpsMeter.fromLocation(root);
   const keys = new KeyIntent();
 
-  let flight = new Flight(rt, randomSeed());
+  // Vuelo automático «ya avanzado»: el cohete se ve apenas abre la página y se posa en pocos segundos.
+  let flight = startAutopilotFlight(rt, randomSeed());
   let layout = measure(root, r, flight.info.length);
   let colors = palette(root);
   let frame: Frame = layout.frame;
@@ -178,6 +186,10 @@ export async function mountHero(
   let parked = false;
   let manual = false;
   let episode = 1;
+  /** Cuánto más abajo que la plataforma (px) se apoya el cohete posado: 0 sobre ella, `pad.height` en el piso. */
+  let restDrop = 0;
+  /** Segundos desde que el autopilot se posó (anima la caída al piso si tocó fuera de la plataforma). */
+  let fallS = FALL_S;
 
   let world!: Planck.World;
   let rocketBody!: RocketBody;
@@ -201,6 +213,14 @@ export async function mountHero(
     r.control.dataset["active"] = String(manual);
     // «Tomar el control» aparece recién cuando el cohete aterrizó (o mientras se lo maneja).
     r.dock.hidden = mode !== "live-desktop" || !(parked || manual);
+    root.dataset["ground"] = !parked ? "aire" : restDrop > 0 ? "piso" : "plataforma";
+  };
+
+  const screenX = (f: Flight, fr: Frame): number => fr.originX + f.value(f.cur, "x") * fr.scale;
+
+  /** El vuelo asistido mide desde el suelo de despegue: se le dice a qué altura está el suelo bajo el cohete. */
+  const syncGround = (f: Flight, fr: Frame, rest: number): void => {
+    f.groundLevel = groundLevelM(rest, screenX(f, fr), layout.pad, fr.scale);
   };
 
   const buildWorld = (): void => {
@@ -231,11 +251,13 @@ export async function mountHero(
   /** Vuelo automático nuevo: el autopilot baja y aterriza una sola vez. */
   const startAutopilot = (): void => {
     flight.dispose();
-    flight = new Flight(rt, randomSeed());
+    flight = startAutopilotFlight(rt, randomSeed());
     frame = layout.frame;
     pilot = "autopilot";
     parked = false;
     manual = false;
+    restDrop = 0;
+    fallS = 0;
     keys.releaseAll();
     rocketAcc = 0;
     episode += 1;
@@ -251,8 +273,16 @@ export async function mountHero(
     r.reorder.hidden = true;
     buildWorld();
     // El vuelo asistido depende de la escala y de dónde quedó posado: tras un cambio de tamaño se reinicia.
-    if (pilot === "assisted") startAutopilot();
-    else frame = layout.frame;
+    if (pilot === "assisted") {
+      startAutopilot();
+    } else {
+      frame = layout.frame;
+      if (parked) {
+        restDrop = groundDropPx(screenX(flight, frame), layout.pad);
+        fallS = FALL_S;
+        publish();
+      }
+    }
   };
 
   /** Límites del vuelo asistido en metros del episodio `f` (techo y costados de la portada). */
@@ -282,24 +312,25 @@ export async function mountHero(
     const next = new Flight(rt, randomSeed());
     next.groundClearance = next.value(next.cur, "clearance");
     const x0 = next.value(next.cur, "x");
+    // La partida coincide con donde está apoyado: sobre la plataforma o, si había tocado fuera, en el piso.
     const f: Frame = {
       originX: restX - x0 * layout.frame.scale,
-      groundY: layout.frame.groundY + next.groundClearance * layout.frame.scale,
+      groundY: layout.frame.groundY + restDrop + next.groundClearance * layout.frame.scale,
       scale: layout.frame.scale,
     };
     const limits = limitsFor(f, next.info, false);
     const up = { ...NO_INTENT, up: true };
-    for (let i = 0; i < MAX_LAUNCH_TICKS; i += 1) {
-      next.tick(assistCommand(next.vehicle, next.assistState(), up, limits));
-      if (next.altitude >= 0.5 && next.value(next.cur, "vy") > 0) break;
-    }
-    next.prev = next.cur;
+    next.liftOff((fl) => {
+      syncGround(fl, f, restDrop);
+      return assistCommand(fl.vehicle, fl.assistState(), up, limits);
+    }, MAX_LAUNCH_TICKS);
     flight.dispose();
     flight = next;
     frame = f;
     pilot = "assisted";
     parked = false;
     rocketAcc = 0;
+    fallS = 0;
     episode += 1;
     panel.reset();
     publish();
@@ -311,9 +342,14 @@ export async function mountHero(
     publish();
   };
 
-  /** El cohete queda posado: fin del vuelo automático o toque virtual del vuelo asistido. */
+  /**
+   * El cohete queda posado: fin del vuelo automático o toque virtual del vuelo asistido. Se apoya en la
+   * plataforma si su centro está sobre ella y, si no, en el piso (el mismo piso invisible de las letras).
+   */
   const park = (): void => {
     parked = true;
+    restDrop = groundDropPx(screenX(flight, frame), layout.pad);
+    fallS = pilot === "autopilot" ? 0 : FALL_S;
     publish();
   };
 
@@ -325,6 +361,7 @@ export async function mountHero(
       return;
     }
     // Sin el control en las manos (o con poco combustible) el cohete se maneja solo hasta la plataforma.
+    syncGround(flight, frame, restDrop);
     const low =
       flight.propellant <
       PROPELLANT_RESERVE_KG + PROPELLANT_PER_METER_KG * Math.max(flight.altitude, 0);
@@ -338,23 +375,41 @@ export async function mountHero(
         limitsFor(frame, flight.info, !assisted),
       ),
     );
-    if (
-      flight.outcome !== 0 ||
-      (flight.altitude <= TOUCH_ALTITUDE && flight.value(flight.cur, "vy") <= TOUCH_MAX_VY)
-    ) {
+    const vy = flight.value(flight.cur, "vy");
+    const touching =
+      flight.altitude <= TOUCH_ALTITUDE &&
+      vy <= TOUCH_MAX_VY &&
+      (vy >= TOUCH_MIN_VY || flight.altitude <= -TOUCH_PENETRATION);
+    if (flight.outcome !== 0 || touching) {
       flight.settle();
       if (!manual) keys.releaseAll();
       park();
     }
   };
 
+  // Con el control en las manos, flechas, WASD y espacio no hacen scroll (la barra espaciadora sobre un botón
+  // sigue activándolo). Al «Soltar», el teclado vuelve a la página.
   const onKeyDown = (e: KeyboardEvent): void => {
-    if (!manual || e.ctrlKey || e.metaKey || e.altKey || !CONTROL_KEYS.has(e.code)) return;
+    const target = e.target instanceof Element ? e.target : null;
+    const onInteractive = target?.closest("button, a[href], input, select, textarea") != null;
+    if (!capturesKey(e, manual, onInteractive)) return;
     e.preventDefault();
     keys.press(e.code);
   };
   const onKeyUp = (e: KeyboardEvent): void => keys.release(e.code);
   const onBlur = (): void => keys.releaseAll();
+
+  /** Dibuja el cohete en el canvas. Si el autopilot tocó fuera de la plataforma, anima su caída al piso. */
+  const paintRocket = (alpha: number, deltaMs: number): { pose: Pose; nozzle: Nozzle } => {
+    if (parked && pilot === "autopilot") fallS += deltaMs / 1000;
+    const pose = poseAt(flight, frame, alpha);
+    if (parked && pilot === "autopilot") {
+      const t = Math.min(1, fallS / FALL_S);
+      pose.y += restDrop * t * t;
+    }
+    r.ctx.clearRect(0, 0, layout.width, layout.height);
+    return { pose, nozzle: drawRocket(r.ctx, pose, flight.info, layout.frame.scale, colors) };
+  };
 
   const frameLoop = (now: number): void => {
     rafId = 0;
@@ -372,9 +427,7 @@ export async function mountHero(
     }
 
     // Dibujo del cohete y campo del escape (ejes de pantalla).
-    const pose = poseAt(flight, frame, parked ? 1 : rocketAcc / rocketStepMs);
-    r.ctx.clearRect(0, 0, layout.width, layout.height);
-    const nozzle = drawRocket(r.ctx, pose, flight.info, layout.frame.scale, colors);
+    const { pose, nozzle } = paintRocket(parked ? 1 : rocketAcc / rocketStepMs, delta);
     const field = exhaustField(
       {
         nozzleX: nozzle.x,
@@ -468,6 +521,7 @@ export async function mountHero(
   fitCanvas(r.canvas, r.ctx, layout.width, layout.height);
   buildWorld();
   publish();
+  paintRocket(0, 0); // el cohete ya se ve en el primer frame en vivo, antes de que arranque el loop
   resizeObserver.observe(root);
   observer.observe(root);
 

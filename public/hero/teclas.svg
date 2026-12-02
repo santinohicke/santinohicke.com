@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 164 50" width="164" height="50" role="img" aria-labelledby="t">
-  <title id="t">Teclas: W o flecha arriba para subir; A o flecha izquierda y D o flecha derecha para moverse</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 74 50" width="74" height="50" role="img" aria-labelledby="t">
+  <title id="t">Flechas: arriba para subir, abajo para bajar más rápido, izquierda y derecha para moverse</title>
   <style>
     .k { fill: none; stroke: #12151a; stroke-width: 1.5; }
     .g { fill: #12151a; font: 700 12px ui-monospace, "Cascadia Mono", Consolas, monospace; text-anchor: middle; dominant-baseline: central; }
@@ -8,18 +8,12 @@
       .g { fill: #eceff4; }
     }
   </style>
-  <!-- W A D -->
   <rect class="k" x="26" y="1" width="22" height="22" rx="4" />
   <rect class="k" x="1" y="26" width="22" height="22" rx="4" />
+  <rect class="k" x="26" y="26" width="22" height="22" rx="4" />
   <rect class="k" x="51" y="26" width="22" height="22" rx="4" />
-  <text class="g" x="37" y="12">W</text>
-  <text class="g" x="12" y="37">A</text>
-  <text class="g" x="62" y="37">D</text>
-  <!-- ↑ ← → -->
-  <rect class="k" x="115" y="1" width="22" height="22" rx="4" />
-  <rect class="k" x="90" y="26" width="22" height="22" rx="4" />
-  <rect class="k" x="140" y="26" width="22" height="22" rx="4" />
-  <text class="g" x="126" y="12">↑</text>
-  <text class="g" x="101" y="37">←</text>
-  <text class="g" x="151" y="37">→</text>
+  <text class="g" x="37" y="12">↑</text>
+  <text class="g" x="12" y="37">←</text>
+  <text class="g" x="37" y="37">↓</text>
+  <text class="g" x="62" y="37">→</text>
 </svg>

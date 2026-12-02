@@ -52,6 +52,9 @@ export const TUNING = {
   descentMax: 7,
   descentMin: 0.8,
   decel: 2.2,
+  /** Con la tecla de bajar: descenso más rápido, con el mismo perfil de frenado pero más exigente. */
+  fastDescentMax: 14,
+  fastDecel: 4,
   kVertical: 2.2,
   /** Velocidad lateral máxima con izquierda/derecha y con el regreso a `homeX` (m/s). */
   vxMax: 18,
@@ -104,15 +107,19 @@ export function assistCommand(
 ): Quantized {
   const t = TUNING;
 
-  // Vertical: velocidad objetivo → aceleración → empuje. Sin tecla de subir, baja con un perfil de frenado.
+  // Vertical: velocidad objetivo → aceleración → empuje. Sin tecla de subir, baja con un perfil de frenado;
+  // con la de bajar (y sin la de subir) el perfil es más rápido, pero igual llega al suelo frenado.
+  const fast = intent.down && !intent.up;
+  const decel = fast ? t.fastDecel : t.decel;
+  const descentMax = fast ? t.fastDescentMax : t.descentMax;
   const room = Math.max(0, limits.ceiling - s.altitude);
-  const profile = Math.sqrt(2 * t.decel * Math.max(s.altitude, 0));
+  const profile = Math.sqrt(2 * decel * Math.max(s.altitude, 0));
   const vyTarget = intent.up
     ? t.climb * Math.min(1, room / t.ceilingSoft)
-    : -clamp(profile, t.descentMin, t.descentMax);
+    : -clamp(profile, t.descentMin, descentMax);
   // Mientras el perfil de frenado manda, su velocidad objetivo cambia a `decel` m/s por segundo: se
   // suma como adelanto para que el control no llegue tarde.
-  const feedForward = !intent.up && profile > t.descentMin && profile < t.descentMax ? t.decel : 0;
+  const feedForward = !intent.up && profile > t.descentMin && profile < descentMax ? decel : 0;
   const tilt = Math.max(Math.cos(s.theta), 0.5);
   const accelCmd = G + feedForward + t.kVertical * (vyTarget - s.vy);
   const fraction = clamp((s.mass * accelCmd) / (v.maxThrust * tilt), v.minThrottle, 1);

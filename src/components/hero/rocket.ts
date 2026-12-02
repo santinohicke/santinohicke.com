@@ -4,6 +4,7 @@
 import { indexByName } from "../../lib/hero/indices";
 import type { AssistState, AssistVehicle } from "../../lib/hero/assist";
 import type { Quantized } from "../../lib/hero/controls";
+import { skipTicks } from "../../lib/hero/start";
 
 export type Icarus = typeof import("../../vendor/icarus/icarus_wasm.js");
 
@@ -70,6 +71,20 @@ export function randomSeed(): bigint {
   return BigInt(Math.floor(Math.random() * 2 ** 32));
 }
 
+/**
+ * Vuelo automático «ya avanzado»: el mismo episodio que haría el autopilot desde arriba, adelantado hasta que
+ * falten `budgetS` segundos para posarse (ver start.ts). Un ensayo en seco con la misma semilla mide cuánto dura.
+ */
+export function startAutopilotFlight(rt: IcarusRuntime, seed: bigint, budgetS?: number): Flight {
+  const probe = new Flight(rt, seed);
+  const total = probe.runToEnd();
+  const skip = probe.outcome !== 0 ? skipTicks(total, probe.info.dt, budgetS) : 0;
+  probe.dispose();
+  const flight = new Flight(rt, seed);
+  flight.fastForward(skip);
+  return flight;
+}
+
 export class Flight {
   readonly info: VehicleInfo;
   /** Telemetría del tick anterior y del actual (para interpolar al dibujar). */
@@ -81,6 +96,11 @@ export class Flight {
    * clearance inicial: el episodio nace en el aire y la plataforma es virtual (ver stage.ts).
    */
   groundClearance = 0;
+  /**
+   * Altura (m) del suelo bajo el cohete respecto del suelo de arranque (`groundClearance`). 0 mientras se
+   * apoya donde despegó; negativo si el piso queda más abajo (toca fuera de la plataforma). La fija stage.ts.
+   */
+  groundLevel = 0;
   private readonly sim: InstanceType<Icarus["WasmSim"]>;
   private controller: InstanceType<Icarus["WasmController"]> | null = null;
 
@@ -105,9 +125,9 @@ export class Flight {
     return state[this.rt.telemetryIndex[field]] ?? Number.NaN;
   }
 
-  /** Altura de las patas sobre la plataforma (m). */
+  /** Altura de las patas sobre el suelo que tienen debajo (m). */
   get altitude(): number {
-    return this.value(this.cur, "clearance") - this.groundClearance;
+    return this.value(this.cur, "clearance") - this.groundClearance - this.groundLevel;
   }
 
   get propellant(): number {
@@ -179,14 +199,44 @@ export class Flight {
       "engine_on",
     ] as const)
       zero(f);
-    next[this.rt.telemetryIndex.clearance] = this.groundClearance;
+    // Apoyado en el suelo que tiene debajo (la plataforma o el piso): la y baja o sube lo mismo que la clearance.
+    const rest = this.groundClearance + this.groundLevel;
+    next[this.rt.telemetryIndex.y] =
+      this.value(this.cur, "y") + (rest - this.value(this.cur, "clearance"));
+    next[this.rt.telemetryIndex.clearance] = rest;
     this.prev = next;
     this.cur = next;
   }
 
-  /** Vuela de un tirón hasta el final (póster de reduced-motion). */
-  runToEnd(maxTicks = 20_000): void {
-    for (let i = 0; i < maxTicks && this.outcome === 0; i += 1) this.tick(null);
+  /**
+   * Despegue del vuelo asistido: tick con los comandos de `commandFor` hasta que la nave vuelve a la altura
+   * del suelo subiendo (o hasta `maxTicks`). Devuelve los ticks usados; `maxTicks` si no llegó a despegar.
+   */
+  liftOff(commandFor: (flight: Flight) => Quantized, maxTicks: number): number {
+    let ticks = 0;
+    while (ticks < maxTicks) {
+      this.tick(commandFor(this));
+      ticks += 1;
+      if (this.outcome !== 0 || (this.altitude >= 0.5 && this.value(this.cur, "vy") > 0)) break;
+    }
+    this.prev = this.cur;
+    return ticks;
+  }
+
+  /** Vuela de un tirón hasta el final (póster de reduced-motion). Devuelve los ticks usados. */
+  runToEnd(maxTicks = 20_000): number {
+    let ticks = 0;
+    while (ticks < maxTicks && this.outcome === 0) {
+      this.tick(null);
+      ticks += 1;
+    }
+    return ticks;
+  }
+
+  /** Adelanta `ticks` pasos con el autopilot, sin dibujar: el próximo frame ya parte de ahí. */
+  fastForward(ticks: number): void {
+    for (let i = 0; i < ticks && this.outcome === 0; i += 1) this.tick(null);
+    this.prev = this.cur;
   }
 
   dispose(): void {

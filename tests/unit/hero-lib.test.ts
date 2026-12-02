@@ -5,7 +5,16 @@ import { indexByName } from "../../src/lib/hero/indices";
 import { decideMode } from "../../src/lib/hero/modes";
 import { pxPerMeter, worldToScreen } from "../../src/lib/hero/scale";
 import { isScattered, springStep, wrapAngle } from "../../src/lib/hero/scatter";
-import { CONTROL_KEYS, KeyIntent, NO_INTENT, minRunningLevel } from "../../src/lib/hero/controls";
+import {
+  CONTROL_KEYS,
+  FLIGHT_KEYS,
+  KeyIntent,
+  NO_INTENT,
+  capturesKey,
+  minRunningLevel,
+} from "../../src/lib/hero/controls";
+import { groundDropPx, groundLevelM, overPad } from "../../src/lib/hero/ground";
+import { LANDING_BUDGET_S, skipTicks } from "../../src/lib/hero/start";
 
 describe("escala metros → px", () => {
   it("el cohete mide 30% del alto de la portada", () => {
@@ -216,14 +225,14 @@ describe("control manual (teclas → intención)", () => {
   it("W y flecha arriba suben; A/D y las flechas izquierda/derecha mueven", () => {
     const keys = new KeyIntent();
     keys.press("KeyW");
-    expect(keys.sample()).toEqual({ up: true, left: false, right: false });
+    expect(keys.sample()).toEqual({ up: true, down: false, left: false, right: false });
     keys.release("KeyW");
     keys.press("ArrowUp");
     keys.press("ArrowLeft");
-    expect(keys.sample()).toEqual({ up: true, left: true, right: false });
+    expect(keys.sample()).toEqual({ up: true, down: false, left: true, right: false });
     keys.releaseAll();
     keys.press("KeyD");
-    expect(keys.sample()).toEqual({ up: false, left: false, right: true });
+    expect(keys.sample()).toEqual({ up: false, down: false, left: false, right: true });
   });
 
   it("al soltar la tecla deja de haber intención", () => {
@@ -253,13 +262,105 @@ describe("control manual (teclas → intención)", () => {
     expect(keys.wantsUp()).toBe(false);
   });
 
-  it("solo W A D y las flechas tienen acción por defecto bloqueada; S y abajo no", () => {
-    expect(CONTROL_KEYS.has("KeyW") && CONTROL_KEYS.has("ArrowLeft")).toBe(true);
-    expect(CONTROL_KEYS.has("KeyS") || CONTROL_KEYS.has("ArrowDown")).toBe(false);
+  it("S y flecha abajo bajan más rápido; arriba y abajo a la vez no se anulan en la intención", () => {
+    const keys = new KeyIntent();
+    keys.press("KeyS");
+    expect(keys.sample()).toEqual({ up: false, down: true, left: false, right: false });
+    keys.releaseAll();
+    keys.press("ArrowDown");
+    expect(keys.sample().down).toBe(true);
+    keys.press("ArrowUp");
+    expect(keys.sample()).toEqual({ up: true, down: true, left: false, right: false });
+  });
+
+  it("flechas, WASD y espacio tienen la acción por defecto (scroll) bloqueada", () => {
+    for (const code of [
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
+      "KeyW",
+      "KeyA",
+      "KeyS",
+      "KeyD",
+    ])
+      expect(FLIGHT_KEYS.has(code) && CONTROL_KEYS.has(code)).toBe(true);
+    expect(CONTROL_KEYS.has("Space")).toBe(true);
+    expect(FLIGHT_KEYS.has("Space")).toBe(false);
+    expect(CONTROL_KEYS.has("Tab") || CONTROL_KEYS.has("Enter") || CONTROL_KEYS.has("KeyQ")).toBe(
+      false,
+    );
+  });
+
+  it("solo se captura la tecla con el control activo, sin atajos del navegador", () => {
+    const key = (
+      code: string,
+      mods: Partial<Record<"ctrlKey" | "metaKey" | "altKey", boolean>> = {},
+    ) => ({
+      code,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      ...mods,
+    });
+    expect(capturesKey(key("ArrowDown"), true, false)).toBe(true);
+    expect(capturesKey(key("Space"), true, false)).toBe(true);
+    expect(capturesKey(key("KeyS"), true, false)).toBe(true);
+    // Al «Soltar» el teclado vuelve a la página (scroll normal).
+    expect(capturesKey(key("ArrowDown"), false, false)).toBe(false);
+    expect(capturesKey(key("Space"), false, false)).toBe(false);
+    // Ctrl+S, Cmd+Flecha y Alt+Flecha son del navegador.
+    expect(capturesKey(key("KeyS", { ctrlKey: true }), true, false)).toBe(false);
+    expect(capturesKey(key("ArrowLeft", { altKey: true }), true, false)).toBe(false);
+    expect(capturesKey(key("ArrowUp", { metaKey: true }), true, false)).toBe(false);
+    // La barra espaciadora sobre un botón lo activa (no hace scroll): no se bloquea.
+    expect(capturesKey(key("Space"), true, true)).toBe(false);
+    expect(capturesKey(key("ArrowDown"), true, true)).toBe(true);
   });
 
   it("minRunningLevel respeta el corte normalizado", () => {
     expect(minRunningLevel(-0.9)).toBe(13);
     expect(minRunningLevel(-2)).toBe(0);
+  });
+});
+
+describe("dónde se apoya el cohete (plataforma o piso)", () => {
+  const pad = { left: 600, top: 488, width: 280, height: 12 };
+
+  it("sobre la plataforma el suelo es la plataforma; fuera, el piso, más abajo", () => {
+    expect(overPad(740, pad)).toBe(true);
+    expect(overPad(600, pad) && overPad(880, pad)).toBe(true);
+    expect(overPad(599, pad) || overPad(881, pad)).toBe(false);
+    expect(groundDropPx(740, pad)).toBe(0);
+    expect(groundDropPx(300, pad)).toBe(12);
+    expect(groundDropPx(1100, pad)).toBe(12);
+  });
+
+  it("el vuelo asistido mide el suelo desde donde despegó", () => {
+    const scale = 3; // px por metro
+    // Despegó de la plataforma: fuera de ella el piso está 12 px (4 m) más abajo.
+    expect(groundLevelM(0, 740, pad, scale)).toBe(0);
+    expect(groundLevelM(0, 300, pad, scale)).toBeCloseTo(-4, 9);
+    // Despegó del piso: la plataforma queda 4 m más arriba y el piso es el suelo de partida.
+    expect(groundLevelM(12, 740, pad, scale)).toBeCloseTo(4, 9);
+    expect(groundLevelM(12, 300, pad, scale)).toBe(0);
+  });
+});
+
+describe("arranque del vuelo automático ya avanzado", () => {
+  it("adelanta el episodio hasta que falten `LANDING_BUDGET_S` segundos", () => {
+    const dt = 1 / 60;
+    const total = Math.round(16 / dt); // 16 s de vuelo
+    const skip = skipTicks(total, dt);
+    expect((total - skip) * dt).toBeGreaterThanOrEqual(LANDING_BUDGET_S);
+    expect((total - skip) * dt).toBeLessThan(LANDING_BUDGET_S + 2 * dt);
+    expect(LANDING_BUDGET_S).toBeLessThanOrEqual(7); // posado en ≤ 8 s con margen de carga
+  });
+
+  it("un episodio más corto que el presupuesto no se adelanta, y los datos inválidos tampoco", () => {
+    expect(skipTicks(300, 1 / 60)).toBe(0);
+    expect(skipTicks(0, 1 / 60)).toBe(0);
+    expect(skipTicks(900, 0)).toBe(0);
+    expect(skipTicks(Number.NaN, 1 / 60)).toBe(0);
   });
 });

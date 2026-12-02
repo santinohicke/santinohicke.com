@@ -10,6 +10,41 @@ async function waitLive(page: Page): Promise<void> {
   });
 }
 
+/** Píxeles pintados del canvas del cohete (opcionalmente solo en las columnas a la izquierda de la plataforma). */
+async function paintedPixels(
+  page: Page,
+  leftOfPadOnly = false,
+): Promise<{ count: number; lowest: number }> {
+  return page.evaluate((onlyLeft) => {
+    const c = document.querySelector<HTMLCanvasElement>("canvas[data-canvas]");
+    const pad = document.querySelector<HTMLElement>("[data-pad]");
+    const ctx = c?.getContext("2d");
+    if (!c || !ctx || !pad) return { count: 0, lowest: -1 };
+    const dpr = c.width / c.clientWidth;
+    const width = onlyLeft
+      ? Math.floor((pad.getBoundingClientRect().left - c.getBoundingClientRect().left) * dpr)
+      : c.width;
+    const data = ctx.getImageData(0, 0, Math.max(1, width), c.height).data;
+    let count = 0;
+    let lowest = -1;
+    for (let i = 3; i < data.length; i += 4) {
+      if ((data[i] ?? 0) === 0) continue;
+      count += 1;
+      lowest = Math.max(lowest, Math.floor(i / 4 / Math.max(1, width)));
+    }
+    return { count, lowest: lowest / dpr };
+  }, leftOfPadOnly);
+}
+
+/** Toma el control con el teclado (Enter sobre el botón) y le saca el foco para probar las teclas «sueltas». */
+async function takeControl(page: Page): Promise<void> {
+  const take = page.getByRole("button", { name: "Tomar el control" });
+  await take.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Soltar" })).toBeVisible();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+}
+
 test.describe("/lab/hero sin JS", () => {
   test.use({ javaScriptEnabled: false });
 
@@ -130,7 +165,7 @@ test.describe("/lab/hero con JS", () => {
     await expect(page.locator("[data-dock]")).toBeHidden();
     await expect(take).toBeHidden();
 
-    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 45_000 });
+    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 15_000 });
     await expect(take).toBeVisible();
     await expect(page.locator(".hero__keys")).toBeVisible();
     await expect(hero).toHaveAttribute("data-episode", "1");
@@ -187,6 +222,171 @@ test.describe("/lab/hero con JS", () => {
     await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 60_000 });
     await expect(page.getByRole("button", { name: "Tomar el control" })).toBeVisible();
     expect(Number(await hero.getAttribute("data-episode"))).toBeGreaterThanOrEqual(3);
+  });
+
+  test("el cohete se ve en el primer frame en vivo y queda posado en ≤ 8 s", async ({ page }) => {
+    await page.goto("/lab/hero");
+    await waitLive(page);
+    const hero = page.locator("[data-hero]");
+    const started = Date.now();
+    // Primer frame en vivo: el cohete ya está dibujado (no hay que esperar a que «entre» por arriba).
+    expect((await paintedPixels(page)).count).toBeGreaterThan(300);
+    await expect(hero).toHaveAttribute("data-rocket", "descendiendo");
+    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 8_000 });
+    expect(Date.now() - started).toBeLessThanOrEqual(8_000);
+    await expect(hero).toHaveAttribute("data-ground", "plataforma");
+  });
+
+  test("con la física activa el <h1> está en el árbol accesible pero no se ve ni se selecciona", async ({
+    page,
+  }) => {
+    await page.goto("/lab/hero");
+    await waitLive(page);
+    const h1 = page.getByRole("heading", { level: 1, name: NAME });
+    await expect(h1).toHaveCount(1); // presente para lectores de pantalla y SEO
+    const style = await h1.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { color: s.color, userSelect: s.userSelect, pointerEvents: s.pointerEvents };
+    });
+    expect(style.userSelect).toBe("none");
+    expect(style.pointerEvents).toBe("none");
+    expect(style.color).toBe("rgba(0, 0, 0, 0)"); // texto transparente: no se ve
+
+    // Sacar una letra de su lugar y arrastrar / hacer click / doble click donde estaba: nada se selecciona.
+    const letter = page.locator(".hero__letter").first();
+    const home = await letter.boundingBox();
+    if (!home) throw new Error("sin caja de la letra");
+    const cx = home.x + home.width / 2;
+    const cy = home.y + home.height / 2;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    for (let i = 1; i <= 8; i += 1) await page.mouse.move(cx + i * 40, cy - i * 25);
+    await page.mouse.up();
+    await expect(page.getByRole("button", { name: "Reordenar" })).toBeVisible();
+
+    const selection = (): Promise<string> =>
+      page.evaluate(() => window.getSelection()?.toString() ?? "");
+    await page.mouse.move(home.x - 20, cy);
+    await page.mouse.down();
+    await page.mouse.move(home.x + 300, cy + 40, { steps: 12 });
+    await page.mouse.up();
+    expect(await selection()).toBe("");
+    await page.mouse.click(cx, cy);
+    await page.mouse.dblclick(cx, cy);
+    await page.mouse.click(cx, cy, { clickCount: 3 });
+    expect(await selection()).toBe("");
+    // Tampoco con «seleccionar todo» sobre la portada se pinta el <h1> (user-select: none en toda la portada).
+    const selectable = await page.evaluate(() => {
+      const hero = document.querySelector("[data-hero]");
+      return hero ? getComputedStyle(hero).userSelect : "";
+    });
+    expect(selectable).toBe("none");
+  });
+
+  test("flechas, WASD y espacio no hacen scroll con el control activo; al «Soltar» vuelven a hacerlo", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await page.goto("/lab/hero");
+    await waitLive(page);
+    await expect(page.locator("[data-hero]")).toHaveAttribute("data-rocket", "posado", {
+      timeout: 10_000,
+    });
+    await takeControl(page);
+    await expect(page.locator("[data-hero]")).toHaveAttribute("data-control", "manual");
+    // Registra si alguien le hizo preventDefault (este listener corre después del de la portada).
+    await page.evaluate(() => {
+      const log: [string, boolean][] = [];
+      (window as unknown as { __keys: [string, boolean][] }).__keys = log;
+      window.addEventListener("keydown", (e) => log.push([e.code, e.defaultPrevented]));
+    });
+    const keys = ["ArrowDown", "ArrowLeft", "ArrowRight", "KeyS", "KeyA", "KeyD", "Space"];
+    for (const key of keys) await page.keyboard.press(key);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    const log = await page.evaluate(
+      () => (window as unknown as { __keys: [string, boolean][] }).__keys,
+    );
+    expect(log.map(([code]) => code)).toEqual(keys);
+    expect(log.every(([, prevented]) => prevented)).toBe(true);
+
+    // «Soltar»: el teclado vuelve a hacer scroll normal.
+    await page.getByRole("button", { name: "Soltar" }).click();
+    await expect(page.locator("[data-hero]")).toHaveAttribute("data-control", "autopilot");
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press("Space");
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+    await page.waitForTimeout(800); // deja terminar el scroll suave del espacio
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    const after = await page.evaluate(
+      (skip) => (window as unknown as { __keys: [string, boolean][] }).__keys.slice(skip),
+      keys.length,
+    );
+    expect(after.length).toBeGreaterThan(0);
+    expect(after.every(([, prevented]) => !prevented)).toBe(true);
+  });
+
+  test("si toca fuera de la plataforma, el cohete se apoya en el piso (no flota a la altura de la plataforma)", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.goto("/lab/hero");
+    await waitLive(page);
+    const hero = page.locator("[data-hero]");
+    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 10_000 });
+    await expect(hero).toHaveAttribute("data-ground", "plataforma");
+    await takeControl(page);
+
+    // Despega, se corre a la izquierda hasta pasar el borde de la plataforma y suelta todo.
+    await page.keyboard.down("KeyW");
+    await page.keyboard.down("KeyA");
+    await expect(hero).toHaveAttribute("data-rocket", "volando");
+    await page.waitForTimeout(7_000);
+    await page.keyboard.up("KeyA");
+    await page.keyboard.up("KeyW");
+    // ↓ baja más rápido (de forma controlada) hasta tocar.
+    await page.keyboard.down("ArrowDown");
+    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 60_000 });
+    await page.keyboard.up("ArrowDown");
+    await expect(hero).toHaveAttribute("data-ground", "piso");
+
+    const heroBox = await hero.boundingBox();
+    const padBox = await page.locator("[data-pad]").boundingBox();
+    if (!heroBox || !padBox) throw new Error("sin cajas");
+    const padTop = padBox.y - heroBox.y; // y de la superficie de la plataforma
+    const { count, lowest } = await paintedPixels(page, true);
+    expect(count).toBeGreaterThan(100); // el cohete está a la izquierda de la plataforma
+    // Las patas llegan al piso (borde inferior de la portada), no a la superficie de la plataforma.
+    expect(lowest).toBeGreaterThan(padTop + 6);
+    expect(lowest).toBeGreaterThanOrEqual(heroBox.height - 3);
+    await expect(page.locator('[data-t="alt"]')).toHaveText("0.0 m");
+  });
+
+  test("una letra sobre la plataforma la despeja el cohete al aterrizar", async ({ page }) => {
+    await page.goto("/lab/hero");
+    await waitLive(page);
+    const hero = page.locator("[data-hero]");
+    const letter = page.locator(".hero__letter").first();
+    const home = await letter.boundingBox();
+    const padBox = await page.locator("[data-pad]").boundingBox();
+    if (!home || !padBox) throw new Error("sin cajas");
+    const padCx = padBox.x + padBox.width / 2;
+    // La arrastra al centro de la plataforma y la suelta quieta: cae justo bajo el cohete.
+    await page.mouse.move(home.x + home.width / 2, home.y + home.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(padCx, padBox.y - home.height, { steps: 10 });
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 10_000 });
+    await page.waitForTimeout(1_000);
+    const end = await letter.boundingBox();
+    if (!end) throw new Error("sin caja de la letra");
+    // Empezó justo bajo el cohete (a 0 px del centro de la plataforma) y terminó corrida a un costado.
+    expect(Math.abs(end.x + end.width / 2 - padCx)).toBeGreaterThan(30);
   });
 
   test("la simulación se pausa fuera de pantalla y retoma al volver", async ({ page }) => {

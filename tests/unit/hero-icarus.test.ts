@@ -8,7 +8,10 @@ import {
   telemetryFields,
   vehicleInfoFields,
 } from "../../src/vendor/icarus/icarus_wasm.js";
+import * as icarus from "../../src/vendor/icarus/icarus_wasm.js";
+import { Flight, runtimeOf, startAutopilotFlight } from "../../src/components/hero/rocket";
 import { indexByName } from "../../src/lib/hero/indices";
+import { LANDING_BUDGET_S } from "../../src/lib/hero/start";
 
 const CONFIG = "training";
 
@@ -73,5 +76,38 @@ describe("Icarus WASM commiteado (la física no se toca)", () => {
       expect(r.seconds).toBeGreaterThan(5);
       expect(r.seconds).toBeLessThan(40);
     }
+  });
+
+  it("el vuelo ya avanzado se posa en ≤ 8 s con el mismo autopilot y arranca a la vista", () => {
+    const rt = runtimeOf(icarus);
+    for (let seed = 1n; seed <= 30n; seed += 1n) {
+      const flight = startAutopilotFlight(rt, seed);
+      const dt = flight.info.dt;
+      // Arranca en el aire, por debajo de los ~150 m de `training` y sin haber aterrizado ya.
+      expect(flight.outcome).toBe(0);
+      expect(flight.altitude).toBeGreaterThan(5);
+      expect(flight.altitude).toBeLessThan(40);
+      expect(flight.value(flight.cur, "vy")).toBeLessThan(0);
+      // Lo que falta es lo que se midió con el ensayo en seco: ≤ presupuesto, y el PID sigue aterrizando.
+      const left = flight.runToEnd();
+      expect(left * dt).toBeLessThanOrEqual(LANDING_BUDGET_S + 2 * dt);
+      expect(left * dt).toBeLessThanOrEqual(8);
+      expect(flight.landed).toBe(true);
+      flight.dispose();
+    }
+  });
+
+  it("adelantar el episodio no cambia el resultado: el mismo vuelo, desde más abajo", () => {
+    const rt = runtimeOf(icarus);
+    const full = new Flight(rt, 9n);
+    const ticks = full.runToEnd();
+    const x = full.value(full.cur, "x");
+    const skipped = startAutopilotFlight(rt, 9n);
+    skipped.runToEnd();
+    expect(skipped.value(skipped.cur, "x")).toBeCloseTo(x, 9);
+    expect(skipped.value(skipped.cur, "time")).toBeCloseTo(full.value(full.cur, "time"), 9);
+    expect(ticks).toBeGreaterThan(600);
+    full.dispose();
+    skipped.dispose();
   });
 });

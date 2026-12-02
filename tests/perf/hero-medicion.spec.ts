@@ -81,10 +81,20 @@ for (const rate of [1, 4]) {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate });
 
-    // Dos ventanas: descenso con las letras quietas (0–8 s) y aterrizaje con el escape sobre las letras (8–20 s).
-    const descent = await sampleFrames(page, 8_000);
-    const landing = await sampleFrames(page, 12_000);
-    const heroOwn = await page.locator("[data-hero]").getAttribute("data-running");
+    // Dos ventanas: el descenso y el aterrizaje (el cohete arranca ya avanzado y se posa en ~6,5 s: se miden
+    // 6 s) y un vuelo manual de 10 s con W apretada, que es el caso más pesado (escape sobre las letras).
+    const descent = await sampleFrames(page, 6_000);
+    const hero = page.locator("[data-hero]");
+    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 15_000 });
+    const take = page.getByRole("button", { name: "Tomar el control" });
+    await take.focus();
+    await page.keyboard.press("Enter");
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.down("KeyW");
+    await expect(hero).toHaveAttribute("data-rocket", "volando");
+    const landing = await sampleFrames(page, 10_000);
+    await page.keyboard.up("KeyW");
+    const heroOwn = await hero.getAttribute("data-running");
     const fmt = (s: Stats): Record<string, string | number> => ({
       frames: s.frames,
       fps: Number(s.fps.toFixed(1)),
@@ -94,8 +104,8 @@ for (const rate of [1, 4]) {
     });
     console.log(`CPU ${rate}x · running=${heroOwn}`);
     console.table({
-      "descenso (0–8 s)": fmt(descent),
-      "aterrizaje y escape (8–20 s)": fmt(landing),
+      "descenso y aterrizaje (0–6 s)": fmt(descent),
+      "vuelo manual con W (10 s, escape sobre las letras)": fmt(landing),
     });
     const worst = Math.min(descent.fps, landing.fps);
     // Meta de vision.md con CPU 4x: ≥ 30 fps (indicativo; el gate real es la notebook de Santino).
