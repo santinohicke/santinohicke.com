@@ -55,8 +55,16 @@ if (canvas && ctx) {
     ctx.stroke();
   };
 
+  // Algunos navegadores (Chromium en Linux) disparan un pointermove inicial sin movimiento real al cargar:
+  // solo se dibuja cuando el puntero cambió de lugar respecto del evento anterior.
+  let lastX = Number.NaN;
+  let lastY = Number.NaN;
   const onMove = (event: PointerEvent): void => {
     if (event.pointerType !== "mouse") return;
+    const moved = !Number.isNaN(lastX) && (event.clientX !== lastX || event.clientY !== lastY);
+    lastX = event.clientX;
+    lastY = event.clientY;
+    if (!moved) return;
     px = event.clientX;
     py = event.clientY;
     if (!frame) frame = requestAnimationFrame(draw);

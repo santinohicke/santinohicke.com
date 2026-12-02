@@ -304,6 +304,7 @@ test.describe("grilla de fondo", () => {
     expect(await painted()).toBe(0);
     await page.mouse.move(640, 500);
     await page.mouse.move(660, 510);
+    await page.mouse.move(680, 520);
     await expect.poll(painted).toBeGreaterThan(200);
     // Al salir la ventana se apaga.
     await page.evaluate(() =>
