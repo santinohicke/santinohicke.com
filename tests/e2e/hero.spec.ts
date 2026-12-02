@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 const NAME = "SANTINO HICKETHIER";
 const LETTERS = NAME.replaceAll(" ", "").length;
 
-/** Espera a que la portada pase a modo vivo (WASM + Rapier cargados). */
+/** Espera a que la portada pase a modo vivo (WASM + planck cargados). */
 async function waitLive(page: Page): Promise<void> {
   await expect(page.locator("[data-hero]")).toHaveAttribute("data-hero-state", "live-desktop", {
     timeout: 15_000,
@@ -80,11 +80,15 @@ test.describe("/lab/hero con JS", () => {
     expect(worst).toBeLessThanOrEqual(1);
   });
 
-  test("arrastrar y tirar una letra la desordena; «Reordenar» la devuelve", async ({ page }) => {
+  test("arrastrar y tirar una letra la desordena; «Reordenar» la devuelve y reinicia el cohete", async ({
+    page,
+  }) => {
     await page.goto("/lab/hero");
     await waitLive(page);
+    const hero = page.locator("[data-hero]");
     const reorder = page.getByRole("button", { name: "Reordenar" });
     await expect(reorder).toBeHidden();
+    await expect(hero).toHaveAttribute("data-episode", "1");
 
     const letter = page.locator(".hero__letter").first();
     const start = await letter.boundingBox();
@@ -101,6 +105,9 @@ test.describe("/lab/hero con JS", () => {
     expect(Math.hypot((moved?.x ?? 0) - start.x, (moved?.y ?? 0) - start.y)).toBeGreaterThan(24);
 
     await reorder.click();
+    // «Reordenar» también reinicia el cohete: episodio nuevo, otra vez bajando solo.
+    await expect(hero).toHaveAttribute("data-episode", "2");
+    await expect(hero).toHaveAttribute("data-rocket", "descendiendo");
     await expect(reorder).toBeHidden({ timeout: 8_000 });
     await expect
       .poll(async () => {
@@ -110,24 +117,76 @@ test.describe("/lab/hero con JS", () => {
       .toBeLessThan(2);
   });
 
-  test("«Tomar el control» y «Soltar» se activan con teclado y cambian el modo", async ({
+  test("el cohete aterriza una sola vez y queda posado; el control aparece recién entonces", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     await page.goto("/lab/hero");
     await waitLive(page);
+    const hero = page.locator("[data-hero]");
+    const take = page.getByRole("button", { name: "Tomar el control" });
+
+    await expect(hero).toHaveAttribute("data-rocket", "descendiendo");
+    await expect(page.locator("[data-dock]")).toBeHidden();
+    await expect(take).toBeHidden();
+
+    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 45_000 });
+    await expect(take).toBeVisible();
+    await expect(page.locator(".hero__keys")).toBeVisible();
+    await expect(hero).toHaveAttribute("data-episode", "1");
+
+    // Sin loop: pasa más del doble de la espera anterior (4 s) y sigue posado, mismo episodio.
+    await page.waitForTimeout(9_000);
+    await expect(hero).toHaveAttribute("data-rocket", "posado");
+    await expect(hero).toHaveAttribute("data-episode", "1");
+    await expect(page.locator('[data-t="alt"]')).toHaveText("0.0 m");
+  });
+
+  test("control manual: W despega, soltar baja solo, «Soltar» aterriza y se puede despegar de nuevo", async ({
+    page,
+  }) => {
+    test.setTimeout(150_000);
+    await page.goto("/lab/hero");
+    await waitLive(page);
+    const hero = page.locator("[data-hero]");
+    const altitude = async (): Promise<number> =>
+      Number.parseFloat((await page.locator('[data-t="alt"]').textContent()) ?? "0");
+    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 45_000 });
+
+    // Con teclado: foco, Enter; «Soltar» ocupa su lugar.
     const take = page.getByRole("button", { name: "Tomar el control" });
     await take.focus();
     await expect(take).toBeFocused();
     await page.keyboard.press("Enter");
     const release = page.getByRole("button", { name: "Soltar" });
     await expect(release).toBeVisible();
-    await expect(page.locator("[data-hero]")).toHaveAttribute("data-control", "manual");
-    await page.keyboard.press("ArrowUp");
+    await expect(hero).toHaveAttribute("data-control", "manual");
+    // Posado hasta que se pide subir.
+    await page.waitForTimeout(500);
+    await expect(hero).toHaveAttribute("data-rocket", "posado");
+
+    // W sostenida: despega.
+    await page.keyboard.down("KeyW");
+    await expect(hero).toHaveAttribute("data-rocket", "volando");
+    await expect.poll(altitude, { timeout: 15_000 }).toBeGreaterThan(8);
+    await page.keyboard.up("KeyW");
+    // Al soltar W baja solo y aterriza: el tramo final es controlado (no estalla el episodio).
+    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 60_000 });
+    await expect(page.locator('[data-t="alt"]')).toHaveText("0.0 m");
+    await expect(hero).toHaveAttribute("data-control", "manual");
+
+    // Segundo despegue (episodio nuevo) y «Soltar» en el aire: vuelve solo a la plataforma.
+    await page.keyboard.down("ArrowUp");
+    await expect(hero).toHaveAttribute("data-rocket", "volando");
+    await expect.poll(altitude, { timeout: 15_000 }).toBeGreaterThan(8);
+    await page.keyboard.up("ArrowUp");
     await release.focus();
-    await expect(release).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(page.locator("[data-hero]")).toHaveAttribute("data-control", "autopilot");
-    await expect(page.getByRole("button", { name: "Reordenar" })).toBeHidden();
+    await expect(hero).toHaveAttribute("data-control", "autopilot");
+    await expect(page.locator("[data-dock]")).toBeHidden(); // en el aire el control no se ofrece
+    await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 60_000 });
+    await expect(page.getByRole("button", { name: "Tomar el control" })).toBeVisible();
+    expect(Number(await hero.getAttribute("data-episode"))).toBeGreaterThanOrEqual(3);
   });
 
   test("la simulación se pausa fuera de pantalla y retoma al volver", async ({ page }) => {

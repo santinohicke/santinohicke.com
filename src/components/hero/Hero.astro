@@ -29,14 +29,25 @@ import "../../styles/hero.css";
         <dd data-t="angle">—</dd>
       </div>
     </dl>
-    <canvas class="hero__chart" data-t-chart></canvas>
   </aside>
 
   <div class="hero__controls">
     <button type="button" class="hero__button" data-reorder hidden>
       Reordenar
     </button>
-    <button type="button" class="hero__button" data-control hidden>
+  </div>
+
+  <div class="hero__dock" data-dock hidden>
+    <img
+      class="hero__keys"
+      src="/hero/teclas.svg"
+      width="164"
+      height="50"
+      alt="Teclas: W o flecha arriba para subir; A o flecha izquierda y D o flecha derecha para moverse"
+      loading="lazy"
+      decoding="async"
+    />
+    <button type="button" class="hero__button" data-control>
       Tomar el control
     </button>
   </div>

@@ -21,9 +21,9 @@ test("peso transferido (gzip nivel 9) de lo que baja el hero", () => {
   const rows = {
     "Icarus WASM (.wasm)": gz(pick(/^icarus_wasm_bg\..*\.wasm$/)),
     "Icarus glue (.js)": gz(pick(/^icarus_wasm\..*\.js$/)),
-    "Rapier compat (.js, WASM en base64)": gz(pick(/^rapier\..*\.js$/)),
+    "planck (.js)": gz(pick(/^planck\..*\.js$/)),
     "JS del hero (loader)": gz(pick(/^Hero\.astro_astro_type_script.*\.js$/)),
-    "JS del hero (stage + letras + cohete + telemetría)": gz(pick(/^stage\..*\.js$/)),
+    "JS del hero (stage + letras + cohete + asistencia + telemetría)": gz(pick(/^stage\..*\.js$/)),
     "CSS del hero": gz(pick(/^hero\..*\.css$/)),
     "JetBrains Mono latin (woff2)": gz(pick(/^jetbrains-mono-latin-wght-normal\..*\.woff2$/)),
   };

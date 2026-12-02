@@ -1,4 +1,4 @@
-// Carga diferida de la portada: después de `load` y en idle, importa `stage` (Rapier + WASM de Icarus).
+// Carga diferida de la portada: después de `load` y en idle, importa `stage` (planck + WASM de Icarus).
 // Nunca bloquea el LCP: el LCP es el <h1> del HTML. Cualquier fallo vuelve a `static`.
 import { decideMode } from "../../lib/hero/modes";
 

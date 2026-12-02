@@ -1,25 +1,45 @@
 // Orquestador de la portada. Un solo requestAnimationFrame con dos acumuladores de paso fijo (Icarus y
-// Rapier), sin lecturas de layout dentro del loop. Une el escape del cohete con las letras: es el único
-// módulo que conoce a los dos (acoplamiento de una sola vía).
+// planck), sin lecturas de layout dentro del loop. Une el cohete con las letras en una sola vía: el cuerpo
+// cinemático y el escape del cohete empujan a las letras; las letras nunca vuelven a Icarus. Es el único
+// módulo que conoce a las dos partes.
+//
+// Vida del cohete: baja y aterriza solo UNA vez con el autopilot `pid` y se queda posado (sin loop). Solo
+// entonces aparece «Tomar el control». Cada despegue manual es un episodio nuevo de Icarus (la física
+// termina el episodio al tocar el suelo) con una plataforma virtual a la altura inicial: ver `launch`.
+import type * as Planck from "planck";
+import { assistCommand, type AssistLimits } from "../../lib/hero/assist";
+import { CONTROL_KEYS, KeyIntent, NO_INTENT } from "../../lib/hero/controls";
 import { exhaustField, exhaustPush, type ExhaustParams } from "../../lib/hero/exhaust";
-import { CONTROL_KEYS, InputState, minRunningLevel } from "../../lib/hero/controls";
-import { advance } from "../../lib/hero/fixedstep";
+import { MAX_FRAME_MS, advance } from "../../lib/hero/fixedstep";
 import type { HeroMode } from "../../lib/hero/modes";
+import { RocketBody, type RocketPlacement } from "../../lib/hero/rocketbody";
 import { pxPerMeter, type Frame } from "../../lib/hero/scale";
+import {
+  POSITION_ITERATIONS,
+  STEP,
+  VELOCITY_ITERATIONS,
+  createStageWorld,
+  type Rect,
+} from "../../lib/hero/stageworld";
 import { FpsMeter } from "./fps";
 import { Letters } from "./letters";
 import { drawRocket, fitCanvas, poseAt, type Palette } from "./render";
 import { Flight, loadIcarus, randomSeed } from "./rocket";
 import { TelemetryPanel } from "./telemetry";
 
-const PHYSICS_MS = 1000 / 60;
+const PHYSICS_MS = STEP * 1000;
 const MAX_STEPS = 5;
-/** Espera tras aterrizar antes de reiniciar con otra semilla (brief §5). */
-const RESTART_DELAY_MS = 4000;
 /** Cono del escape: alcance en largos de cohete, semiángulo y Δv máximo por paso de física. */
 const REACH_IN_ROCKETS = 2;
 const EXHAUST_HALF_ANGLE = 1.2;
 const EXHAUST_MAX_DELTA_V = 1;
+/** Vuelo asistido: toque virtual de la plataforma (m y m/s), reserva de combustible y margen del techo. */
+const TOUCH_ALTITUDE = 0.05;
+const TOUCH_MAX_VY = 0.5;
+const PROPELLANT_RESERVE_KG = 700;
+const PROPELLANT_PER_METER_KG = 30;
+const CEILING_MARGIN = 0.06;
+const MAX_LAUNCH_TICKS = 600;
 
 interface Refs {
   heading: HTMLElement;
@@ -28,6 +48,7 @@ interface Refs {
   ctx: CanvasRenderingContext2D;
   panel: HTMLElement;
   reorder: HTMLButtonElement;
+  dock: HTMLElement;
   control: HTMLButtonElement;
 }
 
@@ -47,6 +68,7 @@ function refs(root: HTMLElement): Refs {
     ctx,
     panel: q("[data-panel]"),
     reorder: q<HTMLButtonElement>("[data-reorder]"),
+    dock: q("[data-dock]"),
     control: q<HTMLButtonElement>("[data-control]"),
   };
 }
@@ -56,7 +78,7 @@ interface Layout {
   height: number;
   frame: Frame;
   exhaust: ExhaustParams;
-  pad: { left: number; top: number; width: number; height: number };
+  pad: Rect;
 }
 
 function measure(root: HTMLElement, r: Refs, lengthM: number): Layout {
@@ -86,12 +108,6 @@ function palette(root: HTMLElement): Palette {
   return { ink: s.color, bg: s.backgroundColor };
 }
 
-async function loadRapier(): Promise<typeof import("@dimforge/rapier2d-compat").default> {
-  const mod = await import("@dimforge/rapier2d-compat");
-  await mod.default.init();
-  return mod.default;
-}
-
 async function fontsReady(heading: HTMLElement): Promise<void> {
   const s = getComputedStyle(heading);
   await document.fonts.load(
@@ -101,12 +117,18 @@ async function fontsReady(heading: HTMLElement): Promise<void> {
   await document.fonts.ready;
 }
 
+const lerpPlacement = (a: RocketPlacement, b: RocketPlacement, t: number): RocketPlacement => ({
+  x: a.x + (b.x - a.x) * t,
+  y: a.y + (b.y - a.y) * t,
+  theta: a.theta + (b.theta - a.theta) * t,
+});
+
 export interface HeroHandle {
   dispose(): void;
 }
 
 /** Composición estática (reduced-motion): letras en su lugar y el cohete posado, sin loop ni física. */
-export async function mountPoster(root: HTMLElement): Promise<void> {
+export async function mountPoster(root: HTMLElement): Promise<HeroHandle> {
   const r = refs(root);
   const rt = await loadIcarus();
   const flight = new Flight(rt, 1n);
@@ -125,7 +147,15 @@ export async function mountPoster(root: HTMLElement): Promise<void> {
   };
   draw();
   window.addEventListener("resize", draw);
+  return {
+    dispose(): void {
+      window.removeEventListener("resize", draw);
+      flight.dispose();
+    },
+  };
 }
+
+type Pilot = "autopilot" | "assisted";
 
 /** Portada viva: letras con física, cohete con autopilot, telemetría y control manual (solo desktop). */
 export async function mountHero(
@@ -133,40 +163,85 @@ export async function mountHero(
   mode: Exclude<HeroMode, "static">,
 ): Promise<HeroHandle> {
   const r = refs(root);
-  const [rapier, rt] = await Promise.all([loadRapier(), loadIcarus()]);
+  const [planck, rt] = await Promise.all([import("planck"), loadIcarus()]);
   await fontsReady(r.heading);
 
   const panel = new TelemetryPanel(r.panel);
   const fps = FpsMeter.fromLocation(root);
+  const keys = new KeyIntent();
 
   let flight = new Flight(rt, randomSeed());
   let layout = measure(root, r, flight.info.length);
   let colors = palette(root);
-  let letters: Letters | null = null;
+  let frame: Frame = layout.frame;
+  let pilot: Pilot = "autopilot";
+  let parked = false;
   let manual = false;
+  let episode = 1;
+
+  let world!: Planck.World;
+  let rocketBody!: RocketBody;
+  let letters!: Letters;
+  let built = false;
+  let bodyAt: RocketPlacement | null = null;
+
   let running = false;
   let rafId = 0;
   let last: number | null = null;
   let rocketAcc = 0;
   let lettersAcc = 0;
-  let endedMs = 0;
   let disposed = false;
 
-  const newInput = (f: Flight): InputState =>
-    new InputState(f.info.initial_throttle_level, minRunningLevel(f.info.throttle_cutoff));
-  let keys = newInput(flight);
+  /** Estado visible: lo leen los tests y la interfaz. */
+  const publish = (): void => {
+    root.dataset["rocket"] = parked ? "posado" : pilot === "assisted" ? "volando" : "descendiendo";
+    root.dataset["episode"] = String(episode);
+    root.dataset["control"] = manual ? "manual" : "autopilot";
+    r.control.textContent = manual ? "Soltar" : "Tomar el control";
+    r.control.dataset["active"] = String(manual);
+    // «Tomar el control» aparece recién cuando el cohete aterrizó (o mientras se lo maneja).
+    r.dock.hidden = mode !== "live-desktop" || !(parked || manual);
+  };
 
-  const buildLetters = (): void => {
-    letters?.dispose();
+  const buildWorld = (): void => {
+    if (built) {
+      letters.dispose();
+      rocketBody.dispose();
+    }
+    built = true;
+    const sceneLength = flight.info.length * layout.frame.scale;
+    world = createStageWorld(planck, layout.width, layout.height, layout.pad);
+    rocketBody = new RocketBody(planck, world, layout.height, {
+      lengthPx: sceneLength,
+      widthPx: Math.max(3, flight.info.diameter * layout.frame.scale),
+      legHalfSpanPx: flight.info.leg_half_span * layout.frame.scale,
+    });
     letters = new Letters({
-      rapier,
+      planck,
+      world,
       stage: root,
       heading: r.heading,
-      pad: layout.pad,
       onScatteredChange: (scattered) => {
         r.reorder.hidden = !scattered;
       },
     });
+    bodyAt = null; // el cuerpo del cohete salta a la pose dibujada en el próximo frame
+  };
+
+  /** Vuelo automático nuevo: el autopilot baja y aterriza una sola vez. */
+  const startAutopilot = (): void => {
+    flight.dispose();
+    flight = new Flight(rt, randomSeed());
+    frame = layout.frame;
+    pilot = "autopilot";
+    parked = false;
+    manual = false;
+    keys.releaseAll();
+    rocketAcc = 0;
+    episode += 1;
+    bodyAt = null;
+    panel.reset();
+    publish();
   };
 
   const layoutAll = (): void => {
@@ -174,25 +249,103 @@ export async function mountHero(
     colors = palette(root);
     fitCanvas(r.canvas, r.ctx, layout.width, layout.height);
     r.reorder.hidden = true;
-    buildLetters();
+    buildWorld();
+    // El vuelo asistido depende de la escala y de dónde quedó posado: tras un cambio de tamaño se reinicia.
+    if (pilot === "assisted") startAutopilot();
+    else frame = layout.frame;
   };
 
-  const newEpisode = (): void => {
+  /** Límites del vuelo asistido en metros del episodio `f` (techo y costados de la portada). */
+  const limitsFor = (f: Frame, info: Flight["info"], returnHome: boolean): AssistLimits => {
+    const margin = info.leg_half_span * f.scale + 12;
+    return {
+      ceiling: Math.max(
+        10,
+        (layout.frame.groundY - info.length * f.scale - layout.height * CEILING_MARGIN) / f.scale,
+      ),
+      minX: (margin - f.originX) / f.scale,
+      maxX: (layout.width - margin - f.originX) / f.scale,
+      homeX: returnHome
+        ? (layout.pad.left + layout.pad.width / 2 - f.originX) / f.scale
+        : undefined,
+    };
+  };
+
+  /**
+   * Despegue. Icarus termina el episodio al tocar el suelo y todos arrancan en el aire, así que desde la
+   * plataforma no se puede «despegar»: se abre un episodio nuevo y se dibuja desplazado para que su punto de
+   * partida coincida con donde está posado el cohete. Lo que cae mientras el motor vuelve a empujar (la
+   * velocidad inicial es de −10 m/s) se salta de una vez, sin dibujarlo, y el cohete sale de la plataforma.
+   */
+  const launch = (): void => {
+    const restX = poseAt(flight, frame, 1).x;
+    const next = new Flight(rt, randomSeed());
+    next.groundClearance = next.value(next.cur, "clearance");
+    const x0 = next.value(next.cur, "x");
+    const f: Frame = {
+      originX: restX - x0 * layout.frame.scale,
+      groundY: layout.frame.groundY + next.groundClearance * layout.frame.scale,
+      scale: layout.frame.scale,
+    };
+    const limits = limitsFor(f, next.info, false);
+    const up = { ...NO_INTENT, up: true };
+    for (let i = 0; i < MAX_LAUNCH_TICKS; i += 1) {
+      next.tick(assistCommand(next.vehicle, next.assistState(), up, limits));
+      if (next.altitude >= 0.5 && next.value(next.cur, "vy") > 0) break;
+    }
+    next.prev = next.cur;
     flight.dispose();
-    flight = new Flight(rt, randomSeed());
-    keys = newInput(flight);
+    flight = next;
+    frame = f;
+    pilot = "assisted";
+    parked = false;
     rocketAcc = 0;
-    endedMs = 0;
+    episode += 1;
     panel.reset();
+    publish();
   };
 
   const setManual = (on: boolean): void => {
     manual = on;
-    if (on) keys.reset(flight.lastAuto[0]);
-    else keys.releaseAll();
-    r.control.textContent = on ? "Soltar" : "Tomar el control";
-    r.control.dataset["active"] = String(on);
-    root.dataset["control"] = on ? "manual" : "autopilot";
+    keys.releaseAll();
+    publish();
+  };
+
+  /** El cohete queda posado: fin del vuelo automático o toque virtual del vuelo asistido. */
+  const park = (): void => {
+    parked = true;
+    publish();
+  };
+
+  /** Un tick de Icarus. */
+  const stepRocket = (): void => {
+    if (pilot === "autopilot") {
+      flight.tick(null);
+      if (flight.outcome !== 0) park();
+      return;
+    }
+    // Sin el control en las manos (o con poco combustible) el cohete se maneja solo hasta la plataforma.
+    const low =
+      flight.propellant <
+      PROPELLANT_RESERVE_KG + PROPELLANT_PER_METER_KG * Math.max(flight.altitude, 0);
+    const assisted = manual && !low;
+    const intent = assisted ? keys.sample() : NO_INTENT;
+    flight.tick(
+      assistCommand(
+        flight.vehicle,
+        flight.assistState(),
+        intent,
+        limitsFor(frame, flight.info, !assisted),
+      ),
+    );
+    if (
+      flight.outcome !== 0 ||
+      (flight.altitude <= TOUCH_ALTITUDE && flight.value(flight.cur, "vy") <= TOUCH_MAX_VY)
+    ) {
+      flight.settle();
+      if (!manual) keys.releaseAll();
+      park();
+    }
   };
 
   const onKeyDown = (e: KeyboardEvent): void => {
@@ -203,24 +356,23 @@ export async function mountHero(
   const onKeyUp = (e: KeyboardEvent): void => keys.release(e.code);
   const onBlur = (): void => keys.releaseAll();
 
-  const frame = (now: number): void => {
+  const frameLoop = (now: number): void => {
     rafId = 0;
     if (!running || disposed) return;
-    const delta = last === null ? 0 : now - last;
+    const delta = last === null ? 0 : Math.min(now - last, MAX_FRAME_MS);
     last = now;
 
-    // Cohete: pasos fijos de `dt` de Icarus.
+    // Cohete: pasos fijos de `dt` de Icarus. Posado no avanza; con el control en mano, W despega.
     const rocketStepMs = flight.info.dt * 1000;
-    const a = advance(rocketAcc, delta, rocketStepMs, MAX_STEPS);
-    rocketAcc = a.accMs;
-    for (let i = 0; i < a.steps; i += 1) flight.tick(manual ? keys.sample() : null);
-    if (flight.outcome !== 0) {
-      endedMs += delta;
-      if (endedMs >= RESTART_DELAY_MS) newEpisode();
+    if (parked && manual && keys.wantsUp()) launch();
+    if (!parked) {
+      const a = advance(rocketAcc, delta, rocketStepMs, MAX_STEPS);
+      rocketAcc = a.accMs;
+      for (let i = 0; i < a.steps && !parked; i += 1) stepRocket();
     }
 
     // Dibujo del cohete y campo del escape (ejes de pantalla).
-    const pose = poseAt(flight, layout.frame, flight.outcome !== 0 ? 1 : rocketAcc / rocketStepMs);
+    const pose = poseAt(flight, frame, parked ? 1 : rocketAcc / rocketStepMs);
     r.ctx.clearRect(0, 0, layout.width, layout.height);
     const nozzle = drawRocket(r.ctx, pose, flight.info, layout.frame.scale, colors);
     const field = exhaustField(
@@ -234,18 +386,29 @@ export async function mountHero(
       layout.exhaust,
     );
 
-    // Letras: pasos fijos de 1/60 s, con el escape aplicado en cada uno.
+    // Letras y cuerpo cinemático del cohete: pasos fijos de 1/60 s.
+    const target: RocketPlacement = { x: nozzle.x, y: nozzle.y, theta: pose.theta };
+    if (!bodyAt) {
+      rocketBody.teleport(target);
+      bodyAt = target;
+    }
     const b = advance(lettersAcc, delta, PHYSICS_MS, MAX_STEPS);
     lettersAcc = b.accMs;
+    const from = bodyAt;
     for (let i = 0; i < b.steps; i += 1) {
-      letters?.applyPush((x, y) => exhaustPush(field, x, y));
-      letters?.step();
+      bodyAt = lerpPlacement(from, target, (i + 1) / b.steps);
+      rocketBody.follow(bodyAt, STEP);
+      letters.wake(rocketBody.overlapping(letters.homeBodies()));
+      letters.applyPush((x, y) => exhaustPush(field, x, y));
+      letters.beforeStep();
+      world.step(STEP, VELOCITY_ITERATIONS, POSITION_ITERATIONS);
+      letters.afterStep();
     }
-    letters?.render();
+    letters.render();
 
     panel.update(now, flight);
     fps?.frame(now);
-    rafId = requestAnimationFrame(frame);
+    rafId = requestAnimationFrame(frameLoop);
   };
 
   const setRunning = (value: boolean): void => {
@@ -254,7 +417,7 @@ export async function mountHero(
     root.dataset["running"] = String(value);
     if (value) {
       last = null;
-      rafId = requestAnimationFrame(frame);
+      rafId = requestAnimationFrame(frameLoop);
     } else {
       if (rafId) cancelAnimationFrame(rafId);
       rafId = 0;
@@ -271,15 +434,24 @@ export async function mountHero(
   });
   document.addEventListener("visibilitychange", sync);
 
-  // Reordenar y control manual.
-  r.reorder.addEventListener("click", () => letters?.reorder());
+  // Reordenar (letras a su lugar y cohete de nuevo desde arriba) y control manual.
+  r.reorder.addEventListener("click", () => {
+    letters.reorder();
+    startAutopilot();
+  });
   r.control.addEventListener("click", () => setManual(!manual));
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("blur", onBlur);
-  r.control.hidden = mode !== "live-desktop";
 
-  // Cambio de tamaño: se rearman letras, escala y canvas; el vuelo sigue.
+  // El color de la portada sigue al tema del sistema.
+  const scheme = matchMedia("(prefers-color-scheme: dark)");
+  const onScheme = (): void => {
+    colors = palette(root);
+  };
+  scheme.addEventListener("change", onScheme);
+
+  // Cambio de tamaño: se rearman letras, escala y canvas.
   let resizeTimer = 0;
   let firstResize = true;
   const resizeObserver = new ResizeObserver(() => {
@@ -294,7 +466,8 @@ export async function mountHero(
   });
 
   fitCanvas(r.canvas, r.ctx, layout.width, layout.height);
-  buildLetters();
+  buildWorld();
+  publish();
   resizeObserver.observe(root);
   observer.observe(root);
 
@@ -305,11 +478,13 @@ export async function mountHero(
       window.clearTimeout(resizeTimer);
       observer.disconnect();
       resizeObserver.disconnect();
+      scheme.removeEventListener("change", onScheme);
       document.removeEventListener("visibilitychange", sync);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
-      letters?.dispose();
+      letters.dispose();
+      rocketBody.dispose();
       flight.dispose();
       fps?.dispose();
       r.ctx.clearRect(0, 0, layout.width, layout.height);

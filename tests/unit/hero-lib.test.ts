@@ -5,7 +5,7 @@ import { indexByName } from "../../src/lib/hero/indices";
 import { decideMode } from "../../src/lib/hero/modes";
 import { pxPerMeter, worldToScreen } from "../../src/lib/hero/scale";
 import { isScattered, springStep, wrapAngle } from "../../src/lib/hero/scatter";
-import { InputState, minRunningLevel, Q_CENTER, Q_MAX } from "../../src/lib/hero/controls";
+import { CONTROL_KEYS, KeyIntent, NO_INTENT, minRunningLevel } from "../../src/lib/hero/controls";
 
 describe("escala metros → px", () => {
   it("el cohete mide 30% del alto de la portada", () => {
@@ -208,40 +208,54 @@ describe("modo de la portada", () => {
   });
 });
 
-describe("control manual (teclas)", () => {
-  it("sin teclas, el gimbal y el RCS quedan neutros y el empuje se mantiene", () => {
-    const input = new InputState(93, 13);
-    expect(input.sample()).toEqual([93, Q_CENTER, Q_CENTER]);
+describe("control manual (teclas → intención)", () => {
+  it("sin teclas no hay intención", () => {
+    expect(new KeyIntent().sample()).toEqual(NO_INTENT);
   });
 
-  it("flecha arriba sube el empuje y abajo lo baja, sin pasar del mínimo encendido", () => {
-    const input = new InputState(93, 13);
-    input.press("ArrowUp");
-    const up = input.sample()[0];
-    expect(up).toBeGreaterThan(93);
-    input.release("ArrowUp");
-    input.press("KeyS");
-    for (let i = 0; i < 200; i += 1) input.sample();
-    expect(input.sample()[0]).toBe(13);
+  it("W y flecha arriba suben; A/D y las flechas izquierda/derecha mueven", () => {
+    const keys = new KeyIntent();
+    keys.press("KeyW");
+    expect(keys.sample()).toEqual({ up: true, left: false, right: false });
+    keys.release("KeyW");
+    keys.press("ArrowUp");
+    keys.press("ArrowLeft");
+    expect(keys.sample()).toEqual({ up: true, left: true, right: false });
+    keys.releaseAll();
+    keys.press("KeyD");
+    expect(keys.sample()).toEqual({ up: false, left: false, right: true });
   });
 
-  it("izquierda/derecha (y A/D) llevan el gimbal a los extremos", () => {
-    const input = new InputState(93, 13);
-    input.press("ArrowLeft");
-    expect(input.sample()[1]).toBe(Q_MAX);
-    input.release("ArrowLeft");
-    input.press("KeyD");
-    expect(input.sample()[1]).toBe(0);
-    input.press("KeyA");
-    expect(input.sample()[1]).toBe(Q_CENTER); // opuestas se cancelan
+  it("al soltar la tecla deja de haber intención", () => {
+    const keys = new KeyIntent();
+    keys.press("KeyW");
+    keys.sample();
+    keys.release("KeyW");
+    expect(keys.sample().up).toBe(false);
   });
 
-  it("un toque corto entre dos muestras cuenta", () => {
-    const input = new InputState(93, 13);
-    input.press("ArrowRight");
-    input.release("ArrowRight");
-    expect(input.sample()[1]).toBe(0);
-    expect(input.sample()[1]).toBe(Q_CENTER);
+  it("un toque corto entre dos muestras cuenta una vez", () => {
+    const keys = new KeyIntent();
+    keys.press("ArrowRight");
+    keys.release("ArrowRight");
+    expect(keys.wantsUp()).toBe(false);
+    expect(keys.sample().right).toBe(true);
+    expect(keys.sample().right).toBe(false);
+  });
+
+  it("wantsUp mira sin consumir", () => {
+    const keys = new KeyIntent();
+    keys.press("KeyW");
+    keys.release("KeyW");
+    expect(keys.wantsUp()).toBe(true);
+    expect(keys.wantsUp()).toBe(true);
+    keys.sample();
+    expect(keys.wantsUp()).toBe(false);
+  });
+
+  it("solo W A D y las flechas tienen acción por defecto bloqueada; S y abajo no", () => {
+    expect(CONTROL_KEYS.has("KeyW") && CONTROL_KEYS.has("ArrowLeft")).toBe(true);
+    expect(CONTROL_KEYS.has("KeyS") || CONTROL_KEYS.has("ArrowDown")).toBe(false);
   });
 
   it("minRunningLevel respeta el corte normalizado", () => {

@@ -16,9 +16,9 @@ function imports(url: URL): string[] {
 }
 
 describe("arquitectura del hero", () => {
-  it("letters.ts no importa el cohete, el dibujo, la telemetría ni el escape", () => {
+  it("letters.ts no importa el cohete, su cuerpo, el dibujo, la telemetría, el escape ni la asistencia", () => {
     const found = imports(new URL("letters.ts", HERO));
-    expect(found.filter((i) => /rocket|render|telemetry|exhaust/.test(i))).toEqual([]);
+    expect(found.filter((i) => /rocket|render|telemetry|exhaust|assist/.test(i))).toEqual([]);
   });
 
   it("rocket.ts, render.ts y exhaust.ts no importan las letras", () => {
@@ -26,6 +26,8 @@ describe("arquitectura del hero", () => {
       new URL("rocket.ts", HERO),
       new URL("render.ts", HERO),
       new URL("exhaust.ts", LIB),
+      new URL("rocketbody.ts", LIB),
+      new URL("assist.ts", LIB),
     ]) {
       expect(imports(file).filter((i) => /letters/.test(i))).toEqual([]);
     }
@@ -35,10 +37,20 @@ describe("arquitectura del hero", () => {
     expect(imports(new URL("exhaust.ts", LIB))).toEqual([]);
   });
 
+  it("assist.ts es puro: solo importa los controles", () => {
+    expect(imports(new URL("assist.ts", LIB))).toEqual(["./controls"]);
+  });
+
+  it("el cuerpo del cohete solo conoce el mundo de planck, no a Icarus ni a las letras", () => {
+    const found = imports(new URL("rocketbody.ts", LIB));
+    expect(found.filter((i) => !["planck", "./stageworld"].includes(i))).toEqual([]);
+  });
+
   it("stage.ts es el único que conoce a los dos", () => {
     const found = imports(new URL("stage.ts", HERO));
     expect(found.some((i) => /letters/.test(i))).toBe(true);
-    expect(found.some((i) => /rocket/.test(i))).toBe(true);
+    expect(found.includes("./rocket")).toBe(true);
+    expect(found.some((i) => i.endsWith("/rocketbody"))).toBe(true);
     expect(found.some((i) => /exhaust/.test(i))).toBe(true);
   });
 });

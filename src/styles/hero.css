@@ -11,8 +11,8 @@
 
   position: relative;
   box-sizing: border-box;
-  height: 100svh;
-  min-height: 34rem;
+  /* Menos aire arriba (iteración 2): la portada no ocupa toda la pantalla, el cohete entra por el borde superior. */
+  height: clamp(30rem, 68svh, 48rem);
   overflow: hidden;
   color-scheme: light dark;
   background: var(--hero-bg);
@@ -31,6 +31,8 @@
   font-family: var(--hero-mono);
   font-weight: 800;
   font-size: clamp(2.5rem, 8.4vw, 10.5rem);
+  /* Solo separa las dos líneas del nombre. Las letras físicas (.hero__letter) usan `line-height: normal` a
+     propósito: se posicionan con el rectángulo del glifo, que no depende del interlineado. */
   line-height: 1;
   letter-spacing: 0;
   white-space: normal;
@@ -132,7 +134,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.35rem 0.75rem;
-  margin: 0 0 0.6rem;
+  margin: 0;
 }
 
 .hero__readout div {
@@ -153,13 +155,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.hero__chart {
-  display: block;
-  width: 100%;
-  height: 3.5rem;
-  border-top: 1px solid var(--hero-line);
-}
-
 .hero__controls {
   position: absolute;
   top: 1.25rem;
@@ -168,7 +163,28 @@
   gap: 0.5rem;
 }
 
+/* Control manual: abajo a la derecha, chiquito, con el gráfico de teclas al lado. Aparece al aterrizar. */
+.hero__dock {
+  position: absolute;
+  right: 4vw;
+  bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.hero__dock[hidden] {
+  display: none;
+}
+
+.hero__keys {
+  display: block;
+  width: 7.5rem;
+  height: auto;
+}
+
 .hero__button {
+  min-width: 9.5rem;
   min-height: 2.75rem;
   padding: 0 1rem;
   border: 1px solid var(--hero-ink);
@@ -198,7 +214,7 @@
 
 .hero__fps {
   position: absolute;
-  bottom: 0.5rem;
+  top: 4.5rem;
   right: 0.75rem;
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
@@ -217,6 +233,10 @@
   }
 
   .hero__controls {
+    right: 1rem;
+  }
+
+  .hero__dock {
     right: 1rem;
   }
 }

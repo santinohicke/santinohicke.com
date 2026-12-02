@@ -1,8 +1,8 @@
-// Letras con física (Rapier). El <h1> real queda en el DOM; acá se crea un overlay `aria-hidden` con un
+// Letras con física (planck). El <h1> real queda en el DOM; acá se crea un overlay `aria-hidden` con un
 // <span> por letra, exactamente sobre cada glifo. No importa nada de rocket.ts ni de exhaust.ts: el
 // escape llega como una función ya calculada (acoplamiento de una sola vía; lo conecta stage.ts).
-import type { RigidBody, World } from "@dimforge/rapier2d-compat";
-import type RAPIER from "@dimforge/rapier2d-compat";
+// El mundo de planck lo crea stage.ts y lo comparte con el cuerpo cinemático del cohete.
+import type * as Planck from "planck";
 import {
   isScattered,
   springStep,
@@ -10,13 +10,8 @@ import {
   type LetterPlacement,
   type Spring,
 } from "../../lib/hero/scatter";
+import { PPM, STEP, fromWorldY, toWorldY, type PlanckApi } from "../../lib/hero/stageworld";
 
-type Rapier = typeof RAPIER;
-
-/** Píxeles por metro del mundo de Rapier (letras de ~0.7–1.2 m). */
-const PPM = 100;
-const GRAVITY = 7; // m/s²: suave
-const STEP = 1 / 60;
 const MAX_THROW = 30; // m/s
 const WAKE_DELTA_V = 0.02; // m/s por paso: debajo de esto el escape no despierta a una letra quieta
 const SPRING_K = 140;
@@ -26,7 +21,7 @@ type State = "home" | "free" | "held" | "returning";
 
 interface Letter {
   el: HTMLSpanElement;
-  body: RigidBody;
+  body: Planck.Body;
   state: State;
   /** Centro del collider en su lugar (px, coordenadas de la portada). */
   homeX: number;
@@ -45,19 +40,11 @@ interface Letter {
 /** Cambio de velocidad (m/s, ejes de pantalla) que el escape le da a un punto; null si no lo alcanza. */
 export type PushAt = (x: number, y: number) => { dx: number; dy: number; magnitude: number } | null;
 
-export interface Obstacle {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-
 export interface LettersOptions {
-  rapier: Rapier;
+  planck: PlanckApi;
+  world: Planck.World;
   stage: HTMLElement;
   heading: HTMLElement;
-  /** Plataforma de aterrizaje como colisionador estático (px, coordenadas de la portada). */
-  pad: Obstacle;
   onScatteredChange: (scattered: boolean) => void;
 }
 
@@ -72,8 +59,8 @@ interface Grab {
 }
 
 export class Letters {
-  private readonly rapier: Rapier;
-  private readonly world: World;
+  private readonly planck: PlanckApi;
+  private readonly world: Planck.World;
   private readonly overlay: HTMLDivElement;
   private readonly letters: Letter[] = [];
   private readonly height: number;
@@ -82,26 +69,11 @@ export class Letters {
   private checkCountdown = 0;
 
   constructor(private readonly opts: LettersOptions) {
-    const { rapier, stage, heading, pad } = opts;
-    this.rapier = rapier;
+    const { planck, world, stage, heading } = opts;
+    this.planck = planck;
+    this.world = world;
     const stageRect = stage.getBoundingClientRect();
     this.height = stageRect.height;
-    this.world = new rapier.World({ x: 0, y: -GRAVITY });
-
-    // Piso invisible en el borde inferior, paredes en los costados.
-    const fixed = this.world.createRigidBody(rapier.RigidBodyDesc.fixed());
-    const slab = (cx: number, cy: number, hx: number, hy: number): void => {
-      this.world.createCollider(
-        rapier.ColliderDesc.cuboid(hx / PPM, hy / PPM)
-          .setTranslation(cx / PPM, this.toWorldY(cy))
-          .setFriction(0.8),
-        fixed,
-      );
-    };
-    slab(stageRect.width / 2, stageRect.height + 100, stageRect.width, 100);
-    slab(-100, stageRect.height / 2, 100, stageRect.height * 3);
-    slab(stageRect.width + 100, stageRect.height / 2, 100, stageRect.height * 3);
-    slab(pad.left + pad.width / 2, pad.top + pad.height / 2, pad.width / 2, pad.height / 2);
 
     this.overlay = document.createElement("div");
     this.overlay.className = "hero__letters";
@@ -113,8 +85,8 @@ export class Letters {
     heading.classList.add("hero__name--live");
   }
 
-  private toWorldY(py: number): number {
-    return (this.height - py) / PPM;
+  private vec(x: number, y: number): Planck.Vec2 {
+    return new this.planck.Vec2(x, y);
   }
 
   private buildLetters(stageRect: DOMRect, heading: HTMLElement): void {
@@ -155,19 +127,19 @@ export class Letters {
 
       const halfW = (r.width / 2) * 0.96;
       const halfH = capHeight / 2;
-      const body = this.world.createRigidBody(
-        this.rapier.RigidBodyDesc.kinematicPositionBased()
-          .setTranslation(homeX / PPM, this.toWorldY(homeY))
-          .setLinearDamping(0.15)
-          .setAngularDamping(0.6)
-          .setCcdEnabled(true),
-      );
-      this.world.createCollider(
-        this.rapier.ColliderDesc.cuboid(halfW / PPM, halfH / PPM)
-          .setRestitution(0.35)
-          .setFriction(0.7),
-        body,
-      );
+      // En su lugar, cinemática: no cae. Pasa a dinámica al agarrarla, soltarla o cuando algo la toca.
+      const body = this.world.createBody({
+        type: "kinematic",
+        position: this.vec(homeX / PPM, toWorldY(this.height, homeY)),
+        linearDamping: 0.15,
+        angularDamping: 0.6,
+      });
+      body.createFixture({
+        shape: new this.planck.Box(halfW / PPM, halfH / PPM),
+        density: 1,
+        restitution: 0.35,
+        friction: 0.7,
+      });
       this.letters.push({
         el,
         body,
@@ -189,20 +161,14 @@ export class Letters {
 
   /** Posición del centro de la letra en px de la portada y su ángulo (sentido horario, como CSS). */
   private placement(l: Letter): LetterPlacement {
-    const t = l.body.translation();
+    const t = l.body.getPosition();
     return {
       homeX: l.homeX,
       homeY: l.homeY,
       x: t.x * PPM,
-      y: this.height - t.y * PPM,
-      angle: -l.body.rotation(),
+      y: fromWorldY(this.height, t.y),
+      angle: -l.body.getAngle(),
     };
-  }
-
-  /** Centro de cada letra, para decidir si el escape la alcanza. */
-  private center(l: Letter): { x: number; y: number } {
-    const p = this.placement(l);
-    return { x: p.x, y: p.y };
   }
 
   // --- Arrastre ---------------------------------------------------------------------------------
@@ -215,9 +181,11 @@ export class Letters {
     e.preventDefault();
     el.setPointerCapture(e.pointerId);
     const p = this.pointerToStage(e);
-    const c = this.center(letter);
+    const c = this.placement(letter);
     letter.state = "held";
-    letter.body.setBodyType(this.rapier.RigidBodyType.KinematicPositionBased, true);
+    letter.body.setType("kinematic");
+    letter.body.setLinearVelocity(this.vec(0, 0));
+    letter.body.setAngularVelocity(0);
     el.classList.add("hero__letter--held");
     this.grab = {
       letter,
@@ -273,27 +241,50 @@ export class Letters {
     const k = speed > MAX_THROW ? MAX_THROW / speed : 1;
     const body = g.letter.body;
     g.letter.state = "free";
-    body.setBodyType(this.rapier.RigidBodyType.Dynamic, true);
-    body.setLinvel({ x: (vx / PPM) * k, y: (-vy / PPM) * k }, true);
-    body.setAngvel(0, true);
+    body.setType("dynamic");
+    body.setLinearVelocity(this.vec((vx / PPM) * k, (-vy / PPM) * k));
+    body.setAngularVelocity(0);
+    body.setAwake(true);
   };
 
-  // --- Escape del motor -------------------------------------------------------------------------
+  // --- Escape del motor y cuerpo del cohete -----------------------------------------------------
+
+  private wakeLetter(l: Letter): void {
+    l.state = "free";
+    l.body.setType("dynamic");
+    l.body.setAwake(true);
+  }
 
   /** Aplica un paso de empuje del escape a las letras que alcanza. Una sola vía: nada vuelve al cohete. */
   applyPush(pushAt: PushAt): void {
     for (const l of this.letters) {
       if (l.state === "held" || l.state === "returning") continue;
-      const c = this.center(l);
+      const c = this.placement(l);
       const push = pushAt(c.x, c.y);
       if (!push) continue;
       if (l.state === "home") {
         if (push.magnitude < WAKE_DELTA_V) continue;
-        l.state = "free";
-        l.body.setBodyType(this.rapier.RigidBodyType.Dynamic, true);
+        this.wakeLetter(l);
       }
       // Δv (m/s, pantalla) → impulso (masa × Δv, mundo con y hacia arriba).
-      l.body.applyImpulse({ x: l.mass * push.dx, y: -l.mass * push.dy }, true);
+      l.body.applyLinearImpulse(
+        this.vec(l.mass * push.dx, -l.mass * push.dy),
+        l.body.getWorldCenter(),
+        true,
+      );
+    }
+  }
+
+  /** Cuerpos de las letras que siguen en su lugar (cinemáticas): el cohete las despierta si las toca. */
+  homeBodies(): Planck.Body[] {
+    return this.letters.filter((l) => l.state === "home").map((l) => l.body);
+  }
+
+  /** Pasa a dinámicas las letras en su lugar cuyo cuerpo está en `touched`. */
+  wake(touched: readonly Planck.Body[]): void {
+    for (const body of touched) {
+      const l = this.letters.find((x) => x.body === body);
+      if (l?.state === "home") this.wakeLetter(l);
     }
   }
 
@@ -304,26 +295,21 @@ export class Letters {
     for (const l of this.letters) {
       if (l.state === "home" || l.state === "held") continue;
       const p = this.placement(l);
-      const v = l.body.linvel();
+      const v = l.body.getLinearVelocity();
       l.sx = { x: p.x, v: v.x * PPM };
       l.sy = { x: p.y, v: -v.y * PPM };
-      l.sa = { x: wrapAngle(p.angle), v: -l.body.angvel() };
+      l.sa = { x: wrapAngle(p.angle), v: -l.body.getAngularVelocity() };
       l.state = "returning";
-      l.body.setBodyType(this.rapier.RigidBodyType.KinematicPositionBased, true);
+      l.body.setType("kinematic");
     }
   }
 
   // --- Paso fijo y dibujo -----------------------------------------------------------------------
 
-  /** Un paso de física (1/60 s). */
-  step(): void {
+  /** Antes de `world.step`: mueve la letra agarrada y las que vuelven (cinemáticas, por velocidad). */
+  beforeStep(): void {
     const g = this.grab;
-    if (g) {
-      g.letter.body.setNextKinematicTranslation({
-        x: g.targetX / PPM,
-        y: this.toWorldY(g.targetY),
-      });
-    }
+    if (g) this.driveTo(g.letter, g.targetX, g.targetY, 0);
     for (const l of this.letters) {
       if (l.state !== "returning") continue;
       l.sx = springStep(l.sx, l.homeX, STEP, SPRING_K, SPRING_C);
@@ -336,15 +322,26 @@ export class Letters {
         Math.abs(l.sa.v) < 0.05;
       if (done) {
         l.state = "home";
-        l.body.setNextKinematicTranslation({ x: l.homeX / PPM, y: this.toWorldY(l.homeY) });
-        l.body.setNextKinematicRotation(0);
+        l.body.setTransform(this.vec(l.homeX / PPM, toWorldY(this.height, l.homeY)), 0);
+        l.body.setLinearVelocity(this.vec(0, 0));
+        l.body.setAngularVelocity(0);
       } else {
-        l.body.setNextKinematicTranslation({ x: l.sx.x / PPM, y: this.toWorldY(l.sy.x) });
-        l.body.setNextKinematicRotation(-l.sa.x);
+        this.driveTo(l, l.sx.x, l.sy.x, -l.sa.x);
       }
     }
-    this.world.step();
-    // «Desordenadas» se evalúa unas veces por segundo, no en cada paso.
+  }
+
+  /** Cuerpo cinemático hacia (x, y, ángulo) en el próximo paso: la velocidad empuja a las vecinas. */
+  private driveTo(l: Letter, x: number, y: number, angle: number): void {
+    const pos = l.body.getPosition();
+    l.body.setLinearVelocity(
+      this.vec((x / PPM - pos.x) / STEP, (toWorldY(this.height, y) - pos.y) / STEP),
+    );
+    l.body.setAngularVelocity(wrapAngle(angle - l.body.getAngle()) / STEP);
+  }
+
+  /** Después de `world.step`. «Desordenadas» se evalúa unas veces por segundo, no en cada paso. */
+  afterStep(): void {
     this.checkCountdown -= 1;
     if (this.checkCountdown <= 0) {
       this.checkCountdown = 6;
@@ -373,6 +370,6 @@ export class Letters {
     this.overlay.removeEventListener("pointerdown", this.onPointerDown);
     this.overlay.remove();
     this.opts.heading.classList.remove("hero__name--live");
-    this.world.free();
+    for (const l of this.letters) this.world.destroyBody(l.body);
   }
 }
