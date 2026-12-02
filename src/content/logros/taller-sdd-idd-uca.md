@@ -1,0 +1,13 @@
+---
+# fuente: brief §7 (fecha exacta pendiente en docs/sdd/changes/contenido/faltantes.md)
+titulo: "Taller de Spec-Driven Development e Intent-Driven Development (IA-SDLC)"
+titulo_en: "Spec-Driven & Intent-Driven Development Workshop (AI-SDLC)"
+detalle: "Asistencia como participante. A cargo de Ricardo Di Pasquale."
+detalle_en: "Attended as participant. Led by Ricardo Di Pasquale."
+tipo: taller
+fecha: "2026-11"
+lugar: "Facultad de Ingeniería y Ciencias Agrarias, UCA"
+lugar_en: "Faculty of Engineering and Agrarian Sciences, UCA"
+orden: 2
+link: ""
+---
