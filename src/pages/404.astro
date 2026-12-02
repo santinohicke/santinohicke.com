@@ -1,0 +1,350 @@
+---
+import Base from "../layouts/Base.astro";
+import { homeAlternates, homePath } from "../i18n/routes";
+---
+
+<Base
+  title="404 — Esta página no aterrizó · Santino Hickethier"
+  description="Error 404: esta página no existe en el portfolio de Santino Hickethier. Volvé al inicio para ver los proyectos."
+  locale="es"
+  alternates={homeAlternates()}
+  noindex={true}
+>
+  <section class="not-found container" aria-labelledby="not-found-title">
+    <div class="not-found__stage" data-crash-stage data-crash-state="static">
+      <svg
+        class="not-found__poster"
+        viewBox="0 0 360 190"
+        role="img"
+        aria-label="Cohete de Icarus estrellado sobre la plataforma de aterrizaje"
+      >
+        <line
+          x1="40"
+          y1="158"
+          x2="320"
+          y2="158"
+          stroke="currentColor"
+          stroke-opacity="0.25"
+          stroke-width="2"
+          stroke-linecap="round"
+        ></line>
+        <rect
+          x="128"
+          y="154"
+          width="104"
+          height="6"
+          rx="3"
+          fill="currentColor"
+          opacity="0.45"
+        ></rect>
+        <g transform="translate(182 142) rotate(68)">
+          <rect x="-7" y="-58" width="14" height="62" rx="3" fill="currentColor"></rect>
+          <rect x="-10" y="-48" width="20" height="4" rx="1" fill="currentColor"></rect>
+          <path d="M-7 -4 L-16 8 M7 -4 L16 8" stroke="currentColor" stroke-width="2.2"></path>
+        </g>
+        <g fill="#f97316">
+          <circle cx="152" cy="146" r="3"></circle>
+          <circle cx="168" cy="134" r="2.5"></circle>
+          <circle cx="198" cy="138" r="3.5"></circle>
+          <circle cx="212" cy="149" r="2"></circle>
+        </g>
+      </svg>
+      <canvas class="not-found__canvas" data-crash-canvas aria-hidden="true"></canvas>
+    </div>
+
+    <p class="not-found__code">ERROR 404</p>
+    <h1 class="not-found__title" id="not-found-title">
+      Esta página no aterrizó
+    </h1>
+    <p class="not-found__lead">
+      La ruta que buscaste no existe o cambió de lugar. Podés volver al inicio o explorar los
+      proyectos.
+    </p>
+
+    <div class="not-found__actions">
+      <a class="btn btn--primary" href={homePath("es")}>
+        Volver al inicio
+      </a>
+      <a class="btn" href={homePath("en")}>
+        English home
+      </a>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const stage = document.querySelector<HTMLElement>("[data-crash-stage]");
+  const canvas = document.querySelector<HTMLCanvasElement>("[data-crash-canvas]");
+  const ctx = canvas?.getContext("2d");
+
+  if (stage && canvas && ctx) {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    interface Spark {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      r: number;
+      life: number;
+      maxLife: number;
+      color: string;
+    }
+
+    let raf = 0;
+    let last = 0;
+    let phase: "fall" | "impact" | "done" = "fall";
+    let t = 0;
+    let sparks: Spark[] = [];
+
+    const colors = () => {
+      const s = getComputedStyle(stage);
+      return {
+        ink: s.color || "#0f1420",
+        accent: s.getPropertyValue("--accent-text").trim() || "#1e40af",
+        flame: "#f97316",
+      };
+    };
+
+    const fit = () => {
+      const rect = stage.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { w: rect.width, h: rect.height };
+    };
+
+    const drawPad = (w: number, h: number, ink: string) => {
+      const groundY = h - 28;
+      ctx.save();
+      ctx.strokeStyle = ink;
+      ctx.globalAlpha = 0.22;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.1, groundY);
+      ctx.lineTo(w * 0.9, groundY);
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.45;
+      ctx.fillStyle = ink;
+      const padW = Math.min(120, w * 0.34);
+      ctx.fillRect((w - padW) / 2, groundY - 4, padW, 6);
+      ctx.restore();
+      return groundY;
+    };
+
+    const drawRocket = (x: number, y: number, angleRad: number, ink: string, flame: boolean) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angleRad);
+      ctx.fillStyle = ink;
+      ctx.strokeStyle = ink;
+      ctx.fillRect(-7, -56, 14, 58);
+      ctx.fillRect(-10, -46, 20, 4);
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-7, -4);
+      ctx.lineTo(-15, 8);
+      ctx.moveTo(7, -4);
+      ctx.lineTo(15, 8);
+      ctx.stroke();
+
+      if (flame) {
+        ctx.fillStyle = "#f97316";
+        ctx.beginPath();
+        ctx.moveTo(-4, 2);
+        ctx.lineTo(4, 2);
+        ctx.lineTo(0, 20 + Math.random() * 8);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    };
+
+    const spawnSparks = (x: number, y: number, accent: string) => {
+      sparks = Array.from({ length: 22 }, (_, i) => {
+        const angle = -Math.PI + (Math.PI * (i + 0.5)) / 22 + (Math.random() - 0.5) * 0.25;
+        const speed = 55 + Math.random() * 145;
+        return {
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 25,
+          r: 2 + Math.random() * 2.5,
+          life: 0,
+          maxLife: 0.7 + Math.random() * 0.6,
+          color: i % 3 === 0 ? accent : "#f97316",
+        };
+      });
+    };
+
+    const drawStatic = () => {
+      const { w, h } = fit();
+      const { ink, accent } = colors();
+      ctx.clearRect(0, 0, w, h);
+      const groundY = drawPad(w, h, ink);
+      drawRocket(w * 0.52, groundY - 12, 1.18, ink, false);
+
+      const staticDots = [
+        [-32, -8, 3, "#f97316"],
+        [-14, -22, 2.5, accent],
+        [18, -18, 3.5, "#f97316"],
+        [34, -7, 2.5, accent],
+      ] as const;
+      for (const [dx, dy, r, c] of staticDots) {
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.arc(w * 0.5 + dx, groundY + dy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      stage.dataset["crashState"] = "canvas";
+    };
+
+    const step = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      const { w, h } = fit();
+      const { ink, accent } = colors();
+      ctx.clearRect(0, 0, w, h);
+      const groundY = drawPad(w, h, ink);
+
+      if (phase === "fall") {
+        t += dt;
+        const p = Math.min(t / 0.85, 1);
+        const ease = p * p;
+        const x = w * (0.34 + 0.18 * p);
+        const y = 30 + (groundY - 42) * ease;
+        const angle = 0.25 + 0.93 * p;
+        drawRocket(x, y, angle, ink, p < 0.85);
+        if (p >= 1) {
+          phase = "impact";
+          t = 0;
+          spawnSparks(w * 0.5, groundY - 6, accent);
+        }
+      } else {
+        t += dt;
+        const wobble = Math.sin(t * 22) * Math.exp(-t * 5) * 0.14;
+        drawRocket(w * 0.52, groundY - 12, 1.18 + wobble, ink, false);
+        let alive = 0;
+        for (const s of sparks) {
+          s.life += dt;
+          if (s.life >= s.maxLife) continue;
+          alive += 1;
+          s.vy += 260 * dt;
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          if (s.y > groundY - 2) {
+            s.y = groundY - 2;
+            s.vy *= -0.35;
+          }
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - s.life / s.maxLife);
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        if (alive === 0 && t > 1.2) {
+          phase = "done";
+        }
+      }
+
+      if (phase !== "done") {
+        raf = requestAnimationFrame(step);
+      } else {
+        raf = 0;
+      }
+    };
+
+    const start = () => {
+      if (raf) cancelAnimationFrame(raf);
+      if (reduced.matches) {
+        drawStatic();
+        return;
+      }
+      stage.dataset["crashState"] = "canvas";
+      phase = "fall";
+      t = 0;
+      sparks = [];
+      last = performance.now();
+      raf = requestAnimationFrame(step);
+    };
+
+    reduced.addEventListener("change", start);
+    new MutationObserver(() => {
+      if (phase === "done" || reduced.matches) drawStatic();
+    }).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    window.addEventListener("resize", () => {
+      if (phase === "done" || reduced.matches) drawStatic();
+    });
+
+    start();
+  }
+</script>
+
+<style>
+  .not-found {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: var(--space-4);
+    padding-block: calc(var(--nav-h) + var(--space-8)) var(--space-9);
+  }
+
+  .not-found__stage {
+    position: relative;
+    width: min(26rem, 100%);
+    height: 12.5rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  .not-found__poster,
+  .not-found__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .not-found__stage[data-crash-state="canvas"] .not-found__poster {
+    display: none;
+  }
+
+  .not-found__code {
+    margin-top: var(--space-2);
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+
+  .not-found__title {
+    font-size: var(--step-4);
+    letter-spacing: -0.03em;
+  }
+
+  .not-found__lead {
+    max-width: 34em;
+    color: var(--ink-2);
+    font-size: var(--step-1);
+  }
+
+  .not-found__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+  }
+</style>
