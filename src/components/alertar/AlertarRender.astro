@@ -1,0 +1,46 @@
+---
+// Render 3D diferido de la presentación de AlertAR (póster + botón que monta el iframe).
+import type { Locale } from "../../i18n/routes";
+import { ui } from "../../i18n/ui";
+
+interface Props {
+  locale: Locale;
+  url?: string;
+}
+
+const { locale, url = "https://alertar-presentacion.pages.dev/" } = Astro.props;
+const t = ui(locale).alertar;
+---
+
+<link rel="stylesheet" href="/alertar/embed.css" />
+<div
+  class="alertar-embed"
+  data-alertar-embed
+  data-alertar-state="poster"
+  data-alertar-src={url}
+  data-alertar-title={t.iframeTitle}
+>
+  <div class="alertar-embed__stage" data-alertar-stage>
+    <img
+      class="alertar-embed__poster"
+      src="/alertar/poster.jpg"
+      alt={t.posterAlt}
+      width="800"
+      height="600"
+      loading="lazy"
+      decoding="async"
+    />
+  </div>
+  <div class="alertar-embed__bar">
+    <p class="alertar-embed__note">{t.description}</p>
+    <div class="alertar-embed__actions">
+      <button type="button" class="btn btn--primary" data-alertar-trigger>
+        {t.button}
+      </button>
+      <a class="btn" href={url} target="_blank" rel="noopener">
+        {t.openExternal} <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </div>
+</div>
+<script type="module" src="/alertar/embed.js"></script>
