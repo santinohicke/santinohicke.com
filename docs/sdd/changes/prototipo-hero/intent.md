@@ -27,3 +27,14 @@ Integración en la home, fallbacks finales (sin JS con póster, celu con replay)
 - La API del WASM de Icarus en `main` es la de `docs/sdd/skills/icarus-wasm/SKILL.md` (commit 3f44fa7).
 - Toolchain local: cargo 1.100, wasm-bindgen 0.2.130, target `wasm32-unknown-unknown` (verificar que esté instalado).
 - Gate: Santino prueba `/lab/hero` y lo aprueba o pide replantear.
+
+## Iteración 2: feedback de Santino en el gate (2026-12-01)
+Reemplaza lo que contradiga a los criterios 4, 6 y 7. [usuario]
+11. **Sin loop:** el cohete baja y aterriza solo una vez con el autopilot y se queda posado. No se reinicia solo.
+12. **«Tomar el control» aparece recién cuando aterrizó.** Al lado, abajo a la derecha y chiquito, un gráfico de las teclas (W A D y ↑ ← →) como imagen (SVG o PNG en `public/` o `src/assets/`).
+13. **Control manual fácil:** W o ↑ = subir (permite despegar); al soltar W/↑ el cohete baja solo de forma controlada; A/D o ←/→ = moverse a izquierda/derecha. Tiene que ser fácil de manejar: un modo asistido que traduce la intención (subir/bajar/izquierda/derecha) a comandos de Icarus (throttle, gimbal, RCS cuantizados) con estabilización de actitud, sin modificar la física de Icarus. Si la física impone límites (encendidos limitados, throttle mínimo del 40 %, `ignitions_left`), elegir la config o la lógica de asistencia que permita despegar varias veces; si no se puede, documentarlo en `medicion.md` y avisar.
+14. **«Reordenar»** devuelve las letras a su lugar **y** reinicia el cohete, que vuelve a bajar y aterrizar solo.
+15. **Letras que colisionan con el cohete:** el cuerpo del cohete es un colisionador cinemático en Rapier que sigue la posición y el ángulo de Icarus en cada paso: empuja las letras, y las letras no afectan al cohete (una vía; la física de Icarus no se toca). El autopilot tiene que poder aterrizar igual aunque haya letras sobre la plataforma o en el camino: el escape y el cuerpo las despejan; si hace falta, el aterrizaje automático espera o corrige en x hasta que la plataforma esté libre, sin tocar el controlador de Icarus (por ejemplo, lógica de aproximación en el lado del portfolio que decide cuándo ceder el control al `pid`). Documentar la solución.
+16. **Menos aire arriba:** reducir el espacio vacío superior de la portada.
+17. **Sin gráfica en la telemetría:** se saca la mini gráfica que se desplaza; quedan los valores (altura, velocidad vertical, empuje, ángulo).
+Los criterios 1, 2, 3, 5, 8, 9 y 10 siguen vigentes (actualizar tests y `medicion.md`: peso y fps de nuevo).
