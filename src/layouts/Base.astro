@@ -1,5 +1,5 @@
 ---
-// Layout común: <head> (con slot para SEO de T2), tema sin flash, grilla de fondo, nav flotante, <main> y footer.
+// Layout común: <head> con SEO/JSON-LD, tema sin flash, grilla de fondo, nav flotante, <main> y footer.
 import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/inter";
 import "@fontsource/ibm-plex-mono/400.css";
@@ -9,20 +9,104 @@ import titleFont from "@fontsource-variable/space-grotesk/files/space-grotesk-la
 import Footer from "../components/Footer.astro";
 import GridBackground from "../components/GridBackground.astro";
 import Nav from "../components/Nav.astro";
-import { ui } from "../i18n/ui";
+import JsonLd from "../components/seo/JsonLd.astro";
+import Seo from "../components/seo/Seo.astro";
+import { PERFIL } from "../data/perfil";
 import { homeAlternates, type Alternates, type Locale } from "../i18n/routes";
+import { ui } from "../i18n/ui";
+import { getProyectos } from "../lib/content";
 import { HEAD_SCRIPT } from "../lib/head-script";
+import { buildHomeJsonLd, buildProjectJsonLd } from "../lib/seo/jsonld";
+import { buildMeta, projectMetaDescription } from "../lib/seo/meta";
+import { resolveSiteUrl } from "../lib/seo/site";
 
 interface Props {
   title: string;
   description?: string;
   locale?: Locale;
-  /** Rutas es/en de esta misma página (selector de idioma y, en T2, hreflang). */
+  /** Rutas es/en de esta misma página (selector de idioma y hreflang). */
   alternates?: Alternates;
+  noindex?: boolean;
+  ogType?: "website" | "profile" | "article";
+  jsonLd?: unknown;
 }
 
-const { title, description, locale = "es", alternates = homeAlternates() } = Astro.props;
+const {
+  title,
+  description,
+  locale = "es",
+  alternates = homeAlternates(),
+  noindex = false,
+  ogType,
+  jsonLd,
+} = Astro.props;
+
 const t = ui(locale);
+const siteUrl = resolveSiteUrl(Astro.site, process.env);
+const pathname = Astro.url.pathname;
+const cleanPath = pathname.replace(/\/+$/, "") || "/";
+const isHome = cleanPath === "/" || cleanPath === "/en";
+const projectMatch = cleanPath.match(/^\/(?:proyectos|en\/projects)\/([^/]+)$/);
+const projectSlug = projectMatch?.[1];
+
+let resolvedDescription = description ?? (locale === "en" ? PERFIL.lineaEn : PERFIL.linea);
+let esFallback = false;
+let enMissing = false;
+let autoJsonLd: unknown = jsonLd;
+let resolvedOgType = ogType;
+
+if (projectSlug) {
+  const [proyectos, enProyectos] = await Promise.all([
+    getProyectos(locale),
+    locale === "es" ? getProyectos("en") : Promise.resolve(undefined),
+  ]);
+  const proyecto = proyectos.find((p) => p.id === projectSlug);
+  if (proyecto) {
+    resolvedDescription = projectMetaDescription(proyecto, locale);
+    esFallback = proyecto.esFallback;
+    if (locale === "es" && enProyectos) {
+      enMissing = enProyectos.find((p) => p.id === projectSlug)?.esFallback ?? false;
+    }
+    resolvedOgType ??= "article";
+  }
+}
+
+const meta = buildMeta({
+  siteUrl,
+  pathname,
+  title,
+  description: resolvedDescription,
+  locale,
+  alternates,
+  ...(resolvedOgType ? { ogType: resolvedOgType } : {}),
+  esFallback,
+  enMissing,
+  noindex,
+  env: process.env,
+});
+
+if (!autoJsonLd) {
+  if (isHome) {
+    autoJsonLd = buildHomeJsonLd({
+      siteUrl,
+      locale,
+      buildDate: new Date().toISOString().slice(0, 10),
+      ogImageUrl: meta.og.image,
+    });
+  } else if (projectSlug) {
+    const proyectos = await getProyectos(locale);
+    const proyecto = proyectos.find((p) => p.id === projectSlug);
+    if (proyecto) {
+      autoJsonLd = buildProjectJsonLd({
+        siteUrl,
+        locale,
+        proyecto,
+        pagePath: esFallback ? alternates.es : pathname,
+        ogImageUrl: meta.og.image,
+      });
+    }
+  }
+}
 ---
 
 <!doctype html>
@@ -34,11 +118,11 @@ const t = ui(locale);
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f5f7fa" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0a0d14" media="(prefers-color-scheme: dark)" />
-    <title>{title}</title>
-    {description && <meta name="description" content={description} />}
+    <title>{meta.title}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href={titleFont} as="font" type="font/woff2" crossorigin />
-    <!-- T2: canonical, hreflang, Open Graph, Twitter y JSON-LD entran por acá. -->
+    <Seo meta={meta} />
+    {autoJsonLd && <JsonLd data={autoJsonLd} />}
     <slot name="head" />
   </head>
   <body>
