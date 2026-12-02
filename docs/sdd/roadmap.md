@@ -4,6 +4,8 @@ Un cambio por línea, con el formato: nombre: objetivo en una línea | Carril: 0
 El primer cambio es siempre el andamiaje (repo, estructura, tests, linter, CI). Lo más riesgoso o incierto va temprano.
 Fecha: 2026-12-01. Carriles: todo es carril 1 (sitio estático de una persona, sin datos de usuarios, sin auth ni plata). El deploy expone el sitio a internet, pero sin backend ni datos; si Santino prefiere carril 2 para `deploy-staging`, se sube.
 
+Estado al 2026-12-02: hechos `andamiaje`, `prototipo-hero` (+ `hero-ajuste`), `contenido` y `sitio-completo` (agrupa `direccion-visual`, `base-sitio`, `seo-geo`, `deploy-staging`, `hero-integracion`, `indexar` sin Search Console, `esp32-contacto` y parte de `extras`). Online en https://santinohicke.pages.dev. Falta: Search Console/Bing (cuenta de Santino), `media-tarjetas` (capturas y videos), `lanzamiento` (dominio) y `conectar-sitios`.
+
 ## MVD
 - andamiaje: Astro 7 + TS estricto + Prettier + Vitest + Playwright + CI en GitHub Actions corriendo en verde sobre una página vacía; repo `santinohicke/santinohicke.com` | Carril: 1
 - prototipo-hero: en `/lab/hero` (fuera del sitemap), letras con Rapier + cohete de Icarus en WASM (`sync-icarus.mjs` desde `main`) + empuje del escape + telemetría; medir fps (notebook de Santino y CPU 4x) y peso. **Gate: Santino lo aprueba o se replantea la portada** (va temprano porque es lo más riesgoso) | Carril: 1
