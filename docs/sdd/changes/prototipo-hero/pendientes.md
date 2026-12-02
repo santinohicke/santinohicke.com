@@ -10,3 +10,9 @@ Para el gate de Santino:
 - ¿Botón «Tomar el control» sí o no?
 - Config `training` vs `easy`, fuerza del escape, posición de la plataforma.
 - `touch-action` en celu sin probar; Lighthouse sin medir.
+
+Mejoras no bloqueantes de la iteración 2 (code-review-T2.md), para `hero-integracion`:
+- Cota inferior de velocidad en el toque virtual (`stage.ts` `stepRocket`).
+- Test del límite `MAX_LAUNCH_TICKS` en `launch`.
+- Las otras 2 mejoras listadas en code-review-T2.md.
+- S/↓ sin acción; redimensionar en vuelo manual vuelve al autopilot (a confirmar con Santino).
