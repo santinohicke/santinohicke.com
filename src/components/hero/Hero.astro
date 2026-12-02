@@ -1,0 +1,47 @@
+---
+import "@fontsource-variable/jetbrains-mono";
+import "../../styles/hero.css";
+---
+
+<section class="hero" data-hero data-hero-state="static">
+  <h1 class="hero__name" data-name>
+    SANTINO HICKETHIER
+  </h1>
+  <div class="hero__pad" data-pad></div>
+  <canvas class="hero__canvas" data-canvas aria-hidden="true"></canvas>
+
+  <aside class="hero__panel" data-panel aria-hidden="true">
+    <dl class="hero__readout">
+      <div>
+        <dt>altura</dt>
+        <dd data-t="alt">—</dd>
+      </div>
+      <div>
+        <dt>vel. vertical</dt>
+        <dd data-t="vy">—</dd>
+      </div>
+      <div>
+        <dt>empuje</dt>
+        <dd data-t="thrust">—</dd>
+      </div>
+      <div>
+        <dt>ángulo</dt>
+        <dd data-t="angle">—</dd>
+      </div>
+    </dl>
+    <canvas class="hero__chart" data-t-chart></canvas>
+  </aside>
+
+  <div class="hero__controls">
+    <button type="button" class="hero__button" data-reorder hidden>
+      Reordenar
+    </button>
+    <button type="button" class="hero__button" data-control hidden>
+      Tomar el control
+    </button>
+  </div>
+</section>
+
+<script>
+  import "./loader";
+</script>

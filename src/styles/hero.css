@@ -1,0 +1,222 @@
+/* Prototipo de la portada. Colores y tipografía son provisorios: los finales salen de «direccion-visual». */
+.hero {
+  --hero-bg: light-dark(#f2f1ec, #0a0d12);
+  --hero-ink: light-dark(#12151a, #eceff4);
+  --hero-muted: color-mix(in srgb, var(--hero-ink) 66%, var(--hero-bg));
+  --hero-line: color-mix(in srgb, var(--hero-ink) 22%, transparent);
+  --hero-accent: light-dark(#c2410c, #f2b35c);
+  --hero-mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --pad-w: min(20%, 24rem);
+  --pad-h: 12px;
+
+  position: relative;
+  box-sizing: border-box;
+  height: 100svh;
+  min-height: 34rem;
+  overflow: hidden;
+  color-scheme: light dark;
+  background: var(--hero-bg);
+  color: var(--hero-ink);
+  accent-color: var(--hero-accent);
+  font-family: var(--hero-mono);
+}
+
+/* El nombre vive en el HTML: es el <h1> real. `width: min-content` lo parte en dos líneas, una por palabra. */
+.hero__name {
+  position: absolute;
+  left: 4vw;
+  bottom: 1rem;
+  margin: 0;
+  width: min-content;
+  font-family: var(--hero-mono);
+  font-weight: 800;
+  font-size: clamp(2.5rem, 8.4vw, 10.5rem);
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: normal;
+}
+
+/* Con la física activa el texto del <h1> se vuelve transparente (sigue en el DOM y en el flujo). */
+.hero__name--live {
+  color: transparent;
+}
+
+.hero__letters {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hero__letter {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  font-family: var(--hero-mono);
+  font-weight: 800;
+  font-size: clamp(2.5rem, 8.4vw, 10.5rem);
+  line-height: normal;
+  letter-spacing: 0;
+  text-align: center;
+  white-space: pre;
+  pointer-events: auto;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  will-change: transform;
+}
+
+.hero__letter--held {
+  cursor: grabbing;
+}
+
+/* Plataforma de aterrizaje: parte de la composición, apoyada en el piso a la derecha del nombre. */
+.hero__pad {
+  position: absolute;
+  left: calc(64% - var(--pad-w) / 2);
+  bottom: 0;
+  width: var(--pad-w);
+  height: var(--pad-h);
+  background: var(--hero-ink);
+  border-radius: 2px 2px 0 0;
+}
+
+.hero__pad::before,
+.hero__pad::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 6px;
+  height: 100%;
+  background: var(--hero-accent);
+}
+
+.hero__pad::before {
+  left: 0;
+}
+
+.hero__pad::after {
+  right: 0;
+}
+
+.hero__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.hero__panel {
+  position: absolute;
+  top: 1.25rem;
+  left: 4vw;
+  box-sizing: border-box;
+  width: 15rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--hero-line);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--hero-bg) 82%, transparent);
+  font-family: var(--hero-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.hero__readout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem 0.75rem;
+  margin: 0 0 0.6rem;
+}
+
+.hero__readout div {
+  display: grid;
+  gap: 0;
+}
+
+.hero__readout dt {
+  color: var(--hero-muted);
+  font-size: 0.625rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.hero__readout dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero__chart {
+  display: block;
+  width: 100%;
+  height: 3.5rem;
+  border-top: 1px solid var(--hero-line);
+}
+
+.hero__controls {
+  position: absolute;
+  top: 1.25rem;
+  right: 4vw;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.hero__button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--hero-ink);
+  border-radius: 6px;
+  background: var(--hero-bg);
+  color: var(--hero-ink);
+  font: inherit;
+  font-family: var(--hero-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hero__button:hover {
+  background: var(--hero-ink);
+  color: var(--hero-bg);
+}
+
+.hero__button:focus-visible {
+  outline: 3px solid var(--hero-accent);
+  outline-offset: 2px;
+}
+
+.hero__button[hidden] {
+  display: none;
+}
+
+.hero__fps {
+  position: absolute;
+  bottom: 0.5rem;
+  right: 0.75rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  background: var(--hero-ink);
+  color: var(--hero-bg);
+  font-family: var(--hero-mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  .hero__panel {
+    width: 11.5rem;
+    left: 1rem;
+  }
+
+  .hero__controls {
+    right: 1rem;
+  }
+}
