@@ -1,0 +1,25 @@
+# dependencias y build
+node_modules/
+dist/
+.astro/
+
+# tests
+test-results/
+playwright-report/
+coverage/
+
+# entorno y secretos
+.env
+.env.*
+!.env.example
+.dev.vars
+.wrangler/
+
+# worktrees y editor
+.worktrees/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.log
