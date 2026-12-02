@@ -1,0 +1,14 @@
+---
+import { buildFaqJsonLd, type FaqItem } from "../../lib/seo/jsonld";
+import JsonLd from "./JsonLd.astro";
+
+interface Props {
+  items: ReadonlyArray<FaqItem>;
+  pageUrl?: string;
+}
+
+const { items, pageUrl } = Astro.props;
+const data = buildFaqJsonLd(items, pageUrl);
+---
+
+<JsonLd data={data} />
