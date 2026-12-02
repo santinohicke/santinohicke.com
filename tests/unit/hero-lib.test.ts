@@ -17,9 +17,9 @@ import { groundDropPx, groundLevelM, overPad } from "../../src/lib/hero/ground";
 import { LANDING_BUDGET_S, skipTicks } from "../../src/lib/hero/start";
 
 describe("escala metros → px", () => {
-  it("el cohete mide 30% del alto de la portada", () => {
-    // Icarus: length = 42 m. Portada de 800 px → 240 px de cohete.
-    expect(pxPerMeter(800, 42) * 42).toBeCloseTo(240, 9);
+  it("el cohete mide 40% del alto de la portada", () => {
+    // Icarus: length = 42 m. Portada de 800 px → 320 px de cohete.
+    expect(pxPerMeter(800, 42) * 42).toBeCloseTo(320, 9);
   });
 
   it("rechaza medidas inválidas", () => {

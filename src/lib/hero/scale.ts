@@ -1,5 +1,5 @@
-/** Fracción del alto de la portada que mide el cohete (brief §5). */
-export const ROCKET_HEIGHT_FRACTION = 0.3;
+/** Fracción del alto de la portada que mide el cohete (brief §5 pedía ~0,3; Santino lo pidió más grande el 2026-12-02). */
+export const ROCKET_HEIGHT_FRACTION = 0.4;
 
 /** Píxeles por metro para que un vehículo de `vehicleLengthM` mida `fraction` del alto de la portada. */
 export function pxPerMeter(

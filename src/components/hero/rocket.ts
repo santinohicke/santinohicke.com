@@ -75,7 +75,23 @@ export function randomSeed(): bigint {
  * Vuelo automático «ya avanzado»: el mismo episodio que haría el autopilot desde arriba, adelantado hasta que
  * falten `budgetS` segundos para posarse (ver start.ts). Un ensayo en seco con la misma semilla mide cuánto dura.
  */
-export function startAutopilotFlight(rt: IcarusRuntime, seed: bigint, budgetS?: number): Flight {
+export function startAutopilotFlight(
+  rt: IcarusRuntime,
+  seed: bigint,
+  budgetS?: number,
+  startAltitudeM?: number,
+): Flight {
+  if (startAltitudeM !== undefined && startAltitudeM > 0) {
+    // Arranque por altura: adelanta con el autopilot hasta que las patas queden a `startAltitudeM`
+    // (el cohete entra en escena medio recortado por el borde superior). Mismo episodio, sin tocar la física.
+    const flight = new Flight(rt, seed);
+    let ticks = 0;
+    while (ticks < 20_000 && flight.outcome === 0 && flight.altitude > startAltitudeM) {
+      flight.fastForward(1);
+      ticks += 1;
+    }
+    return flight;
+  }
   const probe = new Flight(rt, seed);
   const total = probe.runToEnd();
   const skip = probe.outcome !== 0 ? skipTicks(total, probe.info.dt, budgetS) : 0;

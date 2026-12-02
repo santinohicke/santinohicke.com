@@ -178,8 +178,14 @@ export async function mountHero(
   const keys = new KeyIntent();
 
   // Vuelo automático «ya avanzado»: el cohete se ve apenas abre la página y se posa en pocos segundos.
+  // Vuelo automático: arranca con el cohete medio recortado por el borde superior y baja a posarse.
   let flight = startAutopilotFlight(rt, randomSeed());
   let layout = measure(root, r, flight.info.length);
+  /** Altura (m) de las patas para que el centro del cohete quede en el borde superior de la portada. */
+  const entryAltitude = (): number =>
+    Math.max(1, layout.frame.groundY / layout.frame.scale - flight.info.length / 2);
+  flight.dispose();
+  flight = startAutopilotFlight(rt, randomSeed(), undefined, entryAltitude());
   let colors = palette(root);
   let frame: Frame = layout.frame;
   let pilot: Pilot = "autopilot";
@@ -251,7 +257,7 @@ export async function mountHero(
   /** Vuelo automático nuevo: el autopilot baja y aterriza una sola vez. */
   const startAutopilot = (): void => {
     flight.dispose();
-    flight = startAutopilotFlight(rt, randomSeed());
+    flight = startAutopilotFlight(rt, randomSeed(), undefined, entryAltitude());
     frame = layout.frame;
     pilot = "autopilot";
     parked = false;
