@@ -29,7 +29,6 @@ export interface SobreMiContent {
     docsLink: string;
     usesLink: string;
     workPhotoAlt: string;
-    workCaption: string;
   };
   faqTitle: string;
   contactCta: string;
@@ -38,15 +37,15 @@ export interface SobreMiContent {
 const ES: SobreMiContent = {
   metaTitle: "Sobre mí · Santino Hickethier",
   metaDescription:
-    "Santino Hickethier (20 años, Buenos Aires), estudiante de Ingeniería Informática en la UCA. Hardware, redes, software, IA y Web3.",
+    "Santino Hickethier (20 años, Buenos Aires), estudiante de Ingeniería Informática en la UCA. Hardware, redes, software e IA.",
   title: "Sobre mí",
-  lead: "Santino Hickethier (20 años, Buenos Aires) estudia Ingeniería Informática en la UCA y construye sistemas de punta a punta entre hardware, redes, software, IA y Web3.",
+  lead: "Santino Hickethier (20 años, Buenos Aires) estudia Ingeniería Informática en la UCA y construye sistemas de punta a punta entre hardware, redes, software e IA.",
   photoAlt: "Retrato de Santino Hickethier",
   who: {
     title: "Quién soy",
     paragraphs: [
       `Vivo en la Ciudad Autónoma de Buenos Aires y curso Ingeniería Informática en la ${PERFIL.afiliacion.facultad} de la ${PERFIL.afiliacion.nombre} (${PERFIL.afiliacion.nombreCorto}).`,
-      "No me encasillo en una sola especialidad: prefiero entender cada capa del sistema, desde un microcontrolador ESP32 o un servidor Linux hasta contratos en Solana, física en Rust o pipelines de IA.",
+      "No me encasillo en una sola especialidad: prefiero entender cada capa del sistema, desde un microcontrolador ESP32 o un servidor Linux hasta física en Rust o pipelines de IA.",
     ],
     interestsTitle: "Áreas que exploro",
     interests: [
@@ -54,7 +53,6 @@ const ES: SobreMiContent = {
       "Sistemas de control y simulación física (Rust, WebAssembly, PID, RL)",
       "Electrónica embebida (ESP32, FreeRTOS, sensores y tolerancia a fallos)",
       "Redes e infraestructura propia (Linux, Docker, Tailscale)",
-      "Web3 y programas on-chain (Solana, Anchor)",
     ],
     campusPhotoAlt:
       "Edificio de la Pontificia Universidad Católica Argentina (UCA) en Puerto Madero, Buenos Aires",
@@ -87,7 +85,6 @@ const ES: SobreMiContent = {
     docsLink: "Cómo está hecho este sitio",
     usesLink: "Setup y orquestación de agentes",
     workPhotoAlt: "Laptop con código Python en el editor junto a un mate y un termo",
-    workCaption: "Código y mate.",
   },
   faqTitle: "Preguntas frecuentes",
   contactCta: "Ir a contacto",
@@ -96,15 +93,15 @@ const ES: SobreMiContent = {
 const EN: SobreMiContent = {
   metaTitle: "About me · Santino Hickethier",
   metaDescription:
-    "Santino Hickethier (20, Buenos Aires), Computer Engineering student at UCA. Systems across hardware, networks, software, AI, and Web3.",
+    "Santino Hickethier (20, Buenos Aires), Computer Engineering student at UCA. Systems across hardware, networks, software, and AI.",
   title: "About me",
-  lead: "Santino Hickethier (20, Buenos Aires) studies Computer Engineering at UCA and builds systems end to end across hardware, networks, software, AI, and Web3.",
+  lead: "Santino Hickethier (20, Buenos Aires) studies Computer Engineering at UCA and builds systems end to end across hardware, networks, software, and AI.",
   photoAlt: "Portrait of Santino Hickethier",
   who: {
     title: "Who I am",
     paragraphs: [
       `I live in Buenos Aires and study Computer Engineering at the Faculty of Engineering and Agrarian Sciences of the Pontifical Catholic University of Argentina (${PERFIL.afiliacion.nombreCorto}).`,
-      "I do not box myself into a single branch: I like working across layers, from an ESP32 microcontroller or a Linux server to Solana programs, physics in Rust, or AI pipelines.",
+      "I do not box myself into a single branch: I like working across layers, from an ESP32 microcontroller or a Linux server to physics in Rust or AI pipelines.",
     ],
     interestsTitle: "Areas I work in",
     interests: [
@@ -112,7 +109,6 @@ const EN: SobreMiContent = {
       "Control systems and physics simulation (Rust, WebAssembly, PID, RL)",
       "Embedded electronics (ESP32, FreeRTOS, sensors, fault tolerance)",
       "Networking and self-hosted infrastructure (Linux, Docker, Tailscale)",
-      "Web3 and on-chain programs (Solana, Anchor)",
     ],
     campusPhotoAlt:
       "Pontifical Catholic University of Argentina (UCA) building in Puerto Madero, Buenos Aires",
@@ -145,7 +141,6 @@ const EN: SobreMiContent = {
     docsLink: "How this site is built",
     usesLink: "Setup and agent orchestration",
     workPhotoAlt: "Laptop showing Python code in the editor next to a mate and thermos",
-    workCaption: "Code and mate.",
   },
   faqTitle: "Frequently asked questions",
   contactCta: "Go to contact",

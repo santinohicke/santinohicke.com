@@ -10,4 +10,6 @@ lugar: "Facultad de Ingeniería y Ciencias Agrarias, UCA"
 lugar_en: "Faculty of Engineering and Agrarian Sciences, UCA"
 orden: 2
 link: ""
+imagen: ../../assets/fotos/taller-sdd-speckit.png
+alt: "Diapositiva del taller: el flujo de Spec-Kit (specify, plan, tasks, implement, converge) con sus gates"
 ---

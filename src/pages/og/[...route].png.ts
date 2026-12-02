@@ -20,7 +20,7 @@ export const getStaticPaths = (async () => {
         eyebrow: "Portfolio",
         title: PERFIL.nombre,
         subtitle: PERFIL.linea,
-        tags: ["Rust", "MCP", "IA", "ESP32", "Solana"],
+        tags: ["Rust", "MCP", "IA", "ESP32", "TypeScript"],
       },
     },
     {
@@ -29,7 +29,7 @@ export const getStaticPaths = (async () => {
         eyebrow: "Portfolio",
         title: PERFIL.nombre,
         subtitle: PERFIL.lineaEn,
-        tags: ["Rust", "MCP", "AI", "ESP32", "Solana"],
+        tags: ["Rust", "MCP", "AI", "ESP32", "TypeScript"],
       },
     },
     {

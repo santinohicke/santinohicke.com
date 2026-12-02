@@ -30,7 +30,7 @@ const LOCALES = [
     code: "es",
     home: "/",
     project: (slug: string) => `/proyectos/${slug}/`,
-    logros: "Logros",
+    logros: "Trayectoria",
     contacto: "Contacto",
     cv: "/cv",
     other: "/en/",
@@ -39,7 +39,7 @@ const LOCALES = [
     code: "en",
     home: "/en/",
     project: (slug: string) => `/en/projects/${slug}/`,
-    logros: "Achievements",
+    logros: "Track record",
     contacto: "Contact",
     cv: "/en/cv",
     other: "/",
@@ -105,14 +105,13 @@ for (const L of LOCALES) {
       expect(new Set(boxes.map((b) => b.join("x"))).size).toBe(1);
     });
 
-    test("footer de placa con conectores, llms.txt y «Hecho por» con rel=author", async ({
+    test("footer de placa sin repetir los contactos, con llms.txt y el nombre con rel=author", async ({
       page,
     }) => {
       await page.goto(L.home);
       const footer = page.locator("footer");
       for (const href of CONTACTOS)
-        await expect(footer.locator(`a[href="${href}"]`)).toHaveCount(1);
-      await expect(footer.locator(`a[href="${L.cv}"]`)).toHaveCount(1);
+        await expect(footer.locator(`a[href="${href}"]`)).toHaveCount(0);
       await expect(footer.locator('a[href="/llms.txt"]')).toHaveCount(1);
       await expect(footer.locator('a[rel="author"]')).toHaveAttribute("href", L.home);
       await expect(footer).toContainText("© 2026");
@@ -261,7 +260,7 @@ test.describe("aparición de las tarjetas al hacer scroll (con JS)", () => {
   test("las que están bajo el pliegue arrancan ocultas y aparecen al llegar", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("html")).toHaveClass(/reveal-ready/);
-    const card = page.locator("#proyectos .card").last();
+    const card = page.locator("#proyectos .proyectos > li.reveal").last();
     // Aún sin scrollear: invisible (opacity 0, desplazada).
     expect(Number(await card.evaluate((e) => getComputedStyle(e).opacity))).toBe(0);
     await card.scrollIntoViewIfNeeded();
@@ -284,37 +283,28 @@ test.describe("aparición de las tarjetas al hacer scroll (con JS)", () => {
 });
 
 test.describe("grilla de fondo", () => {
-  test("hay grilla fija y el canvas de brillo se enciende solo con mouse al moverlo", async ({
+  test("hay grilla fija con degradé y el brillo se enciende solo con mouse al moverlo", async ({
     page,
   }) => {
     await page.goto("/");
     const glow = page.locator("[data-grid-glow]");
-    await expect(glow).toBeVisible();
-    const painted = (): Promise<number> =>
-      page.evaluate(() => {
-        const c = document.querySelector<HTMLCanvasElement>("[data-grid-glow]");
-        const ctx = c?.getContext("2d");
-        if (!c || !ctx) return -1;
-        const d = ctx.getImageData(0, 0, c.width, c.height).data;
-        let n = 0;
-        for (let i = 3; i < d.length; i += 4) if ((d[i] ?? 0) > 0) n += 1;
-        return n;
-      });
-    // Sin movimiento no se dibuja nada (costo cero).
-    expect(await painted()).toBe(0);
+    await expect(glow).toBeAttached();
+    const isOn = (): Promise<boolean> => glow.evaluate((e) => e.classList.contains("is-on"));
+    // Sin movimiento no se enciende.
+    expect(await isOn()).toBe(false);
     await page.mouse.move(640, 500);
     await page.mouse.move(660, 510);
     await page.mouse.move(680, 520);
-    await expect.poll(painted).toBeGreaterThan(200);
+    await expect.poll(isOn).toBe(true);
+    expect(await glow.evaluate((e) => e.style.getPropertyValue("--mx"))).toBe("680px");
     // Al salir la ventana se apaga.
     await page.evaluate(() =>
       document.documentElement.dispatchEvent(new PointerEvent("pointerleave")),
     );
-    await expect.poll(painted).toBe(0);
-    const gridImage = await page
-      .locator(".bgfx")
-      .evaluate((e) => getComputedStyle(e).backgroundImage);
-    expect(gridImage).toContain("linear-gradient");
+    await expect.poll(isOn).toBe(false);
+    const bg = await page.locator(".bgfx").evaluate((e) => getComputedStyle(e).backgroundImage);
+    expect(bg).toContain("linear-gradient");
+    expect(bg).toContain("radial-gradient");
   });
 
   test("con reduced motion el brillo queda desactivado (la grilla fija se mantiene)", async ({
@@ -352,7 +342,7 @@ test.describe("celu: logo + menú", () => {
     await expect(menu).toBeVisible();
     await menu.click();
     await expect(page.locator(".nav__sheet a", { hasText: "Proyectos" })).toBeVisible();
-    await page.locator(".nav__sheet a", { hasText: "Logros" }).click();
+    await page.locator(".nav__sheet a", { hasText: "Trayectoria" }).click();
     await expect(page.locator("[data-nav-menu]")).not.toHaveAttribute("open", "");
     await expect(page).toHaveURL(/#logros$/);
   });

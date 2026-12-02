@@ -7,7 +7,7 @@ Fuente principal: `docs/sdd/brief.md` (brief escrito por Santino el 2026-12-01).
 
 ## Objetivo
 Tener **una página que sea sobre Santino** y que pase a ser la fuente canónica de quién es para recruiters, devs, Google y las IAs. Hoy, si buscás "Santino Hickethier", el AI Overview se arma con LinkedIn y solo aparece ucamcp.com. [usuario]
-Identidad: "construyo sistemas de punta a punta, en cualquier capa" (hardware, redes, software, IA, Web3), sin encasillarlo en una rama. [usuario]
+Identidad: "construyo sistemas de punta a punta, en cualquier capa" (hardware, redes, software, IA), sin encasillarlo en una rama. [usuario] Web3/Solana no va como área propia: fue solo por la Dev3pack (corrección de Santino, 2026-12-02); aparece únicamente en Novate. [usuario]
 
 ## Para quién
 1. Recruiters y founders de startups (Argentina y remoto global). Tienen 30 segundos. [usuario]

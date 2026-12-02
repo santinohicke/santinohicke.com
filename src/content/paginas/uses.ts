@@ -82,7 +82,7 @@ const ES: UsesContent = {
       {
         label: "Hardware y simulación",
         detail:
-          "PlatformIO + Wokwi para firmware ESP32 en FreeRTOS, modelos 3D de KiCad y toolchain de Rust para WASM y Solana (Anchor).",
+          "PlatformIO + Wokwi para firmware ESP32 en FreeRTOS, modelos 3D de KiCad y toolchain de Rust para WebAssembly.",
       },
     ],
     photoAlt: "Laptop con VS Code abierto junto a un mate y un termo",
@@ -143,7 +143,7 @@ const EN: UsesContent = {
       {
         label: "Hardware and simulation",
         detail:
-          "PlatformIO + Wokwi for ESP32 FreeRTOS firmware, KiCad 3D models, and Rust toolchains for WebAssembly and Solana (Anchor).",
+          "PlatformIO + Wokwi for ESP32 FreeRTOS firmware, KiCad 3D models, and the Rust toolchain for WebAssembly.",
       },
     ],
     photoAlt: "Laptop running VS Code next to a mate and thermos",

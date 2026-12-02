@@ -1,7 +1,7 @@
 ---
 import { Image } from "astro:assets";
 import codeandoMate1 from "../assets/fotos/codeando-mate-1.png";
-import perfilFoto from "../assets/fotos/perfil.png";
+import perfilFoto from "../assets/fotos/perfil.jpg";
 import ucaEdificio1 from "../assets/fotos/uca-edificio-1.png";
 import Faq from "../components/faq/Faq.astro";
 import FaqJsonLd from "../components/seo/FaqJsonLd.astro";
@@ -141,7 +141,6 @@ const faqItems = getFaqItems(locale);
           loading="lazy"
           decoding="async"
         />
-        <figcaption>{content.how.workCaption}</figcaption>
       </figure>
     </section>
 
@@ -200,7 +199,6 @@ const faqItems = getFaqItems(locale);
     border: 1px solid var(--line);
     border-radius: 50%;
     object-fit: cover;
-    object-position: top center;
     box-shadow: var(--shadow-card);
   }
 

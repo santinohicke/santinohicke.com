@@ -25,3 +25,10 @@ Santino delegó todas las decisiones el 2026-12-02 («andá por la recomendada s
 
 ## Cómo está online
 - https://santinohicke.pages.dev (es) y https://santinohicke.pages.dev/en/ (en), verificado con curl y con un navegador headless el 2026-12-02: todas las páginas en 200, `/no-existe/` en 404, JSON-LD `Person`, robots, sitemap y llms.txt en 200, sin errores de consola, hero vivo, ESP32 3D y el iframe de AlertAR andando con la CSP de producción.
+
+## Correcciones del 2026-12-02 (segunda ronda)
+
+21. **Título «Trayectoria»** (en inglés «Track record») en lugar de «Logros», porque la sección mezcla un premio, un taller y una certificación. El ancla sigue siendo `#logros` para no romper links.
+22. **Certificado C1 publicado como imagen**, blanqueado. Tapé el número de verificación, el de certificado, la referencia del centro y el número de serie: con el nombre alcanzan para hacerse pasar por vos ante Cambridge. Las notas por sección quedan visibles en la imagen.
+23. **Foto del taller:** usé la diapositiva de Spec-Kit, la única imagen que seguro es del taller. No usé `charla.png` porque no sé si es el taller.
+24. **Footer:** saqué los conectores con redes, que ya están en Contacto. Quedó una placa fina con tu nombre, los links internos y el ©.

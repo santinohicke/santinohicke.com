@@ -1,10 +1,12 @@
 ---
-// Grilla de fondo apenas visible (CSS, estática) + canvas con el brillo de acento alrededor del puntero.
-// Decorativa: aria-hidden, sin eventos. El canvas arranca oculto y solo lo activa gridglow.ts con mouse.
+// Fondo: un degradé suave fijo (siempre visible) + una sola grilla apenas visible.
+// El brillo es la MISMA grilla en acento, enmascarada con un círculo alrededor del puntero (CSS mask):
+// las líneas coinciden siempre, a cualquier zoom. Decorativo: aria-hidden, sin eventos.
+// gridglow.ts solo mueve --mx/--my y lo enciende con mouse (sin reduced motion).
 ---
 
 <div class="bgfx" aria-hidden="true">
-  <canvas class="bgfx__glow" data-grid-glow hidden></canvas>
+  <div class="bgfx__glow" data-grid-glow hidden></div>
 </div>
 
 <script>
@@ -19,16 +21,39 @@
     pointer-events: none;
     background-image:
       linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-    background-size: var(--grid-cell) var(--grid-cell);
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+      radial-gradient(60rem 40rem at 85% -10%, var(--bg-wash), transparent 70%),
+      radial-gradient(50rem 36rem at -10% 110%, var(--bg-wash-2), transparent 70%);
+    background-size:
+      var(--grid-cell) var(--grid-cell),
+      var(--grid-cell) var(--grid-cell),
+      100% 100%,
+      100% 100%;
   }
 
   .bgfx__glow {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
-    color: var(--accent-text);
+    background-image:
+      linear-gradient(to right, var(--grid-glow) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-glow) 1px, transparent 1px);
+    background-size: var(--grid-cell) var(--grid-cell);
+    -webkit-mask-image: radial-gradient(
+      220px circle at var(--mx, -999px) var(--my, -999px),
+      #000,
+      transparent
+    );
+    mask-image: radial-gradient(
+      220px circle at var(--mx, -999px) var(--my, -999px),
+      #000,
+      transparent
+    );
+    opacity: 0;
+    transition: opacity 400ms ease;
+  }
+
+  .bgfx__glow.is-on {
+    opacity: 1;
   }
 
   .bgfx__glow[hidden] {

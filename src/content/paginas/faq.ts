@@ -11,7 +11,7 @@ const FAQ_ES: readonly FaqItem[] = [
   {
     id: "quien-es",
     question: "¿Quién es Santino Hickethier?",
-    answer: `Santino Hickethier (20 años, Buenos Aires) estudia Ingeniería Informática en la ${PERFIL.afiliacion.nombre} (${PERFIL.afiliacion.nombreCorto}). Construye sistemas de punta a punta entre hardware, redes, software, inteligencia artificial y Web3, sin encasillarse en una sola rama.`,
+    answer: `Santino Hickethier (20 años, Buenos Aires) estudia Ingeniería Informática en la ${PERFIL.afiliacion.nombre} (${PERFIL.afiliacion.nombreCorto}). Construye sistemas de punta a punta entre hardware, redes, software e inteligencia artificial, sin encasillarse en una sola rama.`,
   },
   {
     id: "proyectos",
@@ -23,7 +23,7 @@ const FAQ_ES: readonly FaqItem[] = [
     id: "tecnologias",
     question: "¿Qué tecnologías usa?",
     answer:
-      "Trabaja con TypeScript, Rust (WebAssembly y Anchor), Python, C++ (ESP32 y FreeRTOS), Next.js, React, Astro, Node.js, Flask, SQLite, Docker, Linux, Tailscale, Solana, Claude API y Model Context Protocol (MCP).",
+      "Trabaja con TypeScript, Rust (WebAssembly), Python, C++ (ESP32 y FreeRTOS), Next.js, React, Astro, Node.js, Flask, SQLite, Docker, Linux, Tailscale, Claude API y Model Context Protocol (MCP).",
   },
   {
     id: "contacto",
@@ -36,7 +36,7 @@ const FAQ_EN: readonly FaqItem[] = [
   {
     id: "who-is",
     question: "Who is Santino Hickethier?",
-    answer: `Santino Hickethier (20, Buenos Aires) is a Computer Engineering student at the Pontifical Catholic University of Argentina (${PERFIL.afiliacion.nombreCorto}). He builds systems end to end across hardware, networks, software, AI, and Web3 without boxing himself into a single field.`,
+    answer: `Santino Hickethier (20, Buenos Aires) is a Computer Engineering student at the Pontifical Catholic University of Argentina (${PERFIL.afiliacion.nombreCorto}). He builds systems end to end across hardware, networks, software, and AI without boxing himself into a single field.`,
   },
   {
     id: "projects",
@@ -48,7 +48,7 @@ const FAQ_EN: readonly FaqItem[] = [
     id: "technologies",
     question: "What technologies does he use?",
     answer:
-      "He works with TypeScript, Rust (WebAssembly and Anchor), Python, C++ (ESP32 and FreeRTOS), Next.js, React, Astro, Node.js, Flask, SQLite, Docker, Linux, Tailscale, Solana, the Claude API, and Model Context Protocol (MCP).",
+      "He works with TypeScript, Rust (WebAssembly), Python, C++ (ESP32 and FreeRTOS), Next.js, React, Astro, Node.js, Flask, SQLite, Docker, Linux, Tailscale, the Claude API, and Model Context Protocol (MCP).",
   },
   {
     id: "contact",

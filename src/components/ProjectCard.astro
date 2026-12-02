@@ -11,16 +11,15 @@ interface Props {
   proyecto: Proyecto<ImageMetadata>;
   locale: Locale;
   /** Posición en la grilla: escalona la aparición por filas de dos. */
-  index: number;
   loading?: "lazy" | "eager";
 }
 
-const { proyecto, locale, index, loading = "lazy" } = Astro.props;
+const { proyecto, locale, loading = "lazy" } = Astro.props;
 const t = ui(locale).projects;
 const firstLink = proyecto.links.demo || proyecto.links.codigo;
 ---
 
-<article class="card reveal" style={`--i: ${index % 2}`}>
+<article class="card">
   <MediaFrame
     image={proyecto.media.imagen}
     alt={proyecto.media.alt}

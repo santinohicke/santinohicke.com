@@ -209,16 +209,16 @@ samp {
   }
 }
 
-/* Aparición al hacer scroll: fade + 16 px, escalonado. Solo se oculta si hay JS e IntersectionObserver
+/* Aparición al hacer scroll: fade + 32 px y escala 0,98, escalonado. Solo se oculta si hay JS e IntersectionObserver
    (la clase `reveal-ready` la pone el script de <head>); sin JS o con reduced motion todo se ve. */
 @media (prefers-reduced-motion: no-preference) {
   .reveal-ready .reveal {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(32px) scale(0.98);
     transition:
       opacity var(--t-reveal) var(--ease),
       transform var(--t-reveal) var(--ease);
-    transition-delay: calc(var(--i, 0) * 90ms);
+    transition-delay: calc(var(--i, 0) * 120ms);
   }
 
   .reveal-ready .reveal.is-in {

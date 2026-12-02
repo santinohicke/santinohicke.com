@@ -15,7 +15,7 @@ const es = {
     label: "Principal",
     home: "Inicio",
     projects: "Proyectos",
-    achievements: "Logros",
+    achievements: "Trayectoria",
     about: "Sobre mí",
     contact: "Contacto",
     menu: "Menú",
@@ -39,9 +39,6 @@ const es = {
     nowTitle: "Ahora",
     updated: "Actualizado el",
   },
-  marquee: {
-    label: "Tecnologías de los proyectos",
-  },
   projects: {
     title: "Proyectos",
     team: "En equipo",
@@ -60,7 +57,7 @@ const es = {
     status: { activo: "Activo", terminado: "Terminado", archivado: "Archivado" },
   },
   achievements: {
-    title: "Logros",
+    title: "Trayectoria",
     kind: { premio: "Premio", taller: "Taller", certificacion: "Certificación" },
   },
   contact: {
@@ -70,7 +67,6 @@ const es = {
   },
   footer: {
     label: "Pie de página",
-    madeBy: "Hecho por",
     llms: "llms.txt",
     docs: "Documentación",
     uses: "Uses",
@@ -106,7 +102,7 @@ const en: Ui = {
     label: "Main",
     home: "Home",
     projects: "Projects",
-    achievements: "Achievements",
+    achievements: "Track record",
     about: "About",
     contact: "Contact",
     menu: "Menu",
@@ -129,9 +125,6 @@ const en: Ui = {
     nowTitle: "Now",
     updated: "Updated on",
   },
-  marquee: {
-    label: "Technologies used across the projects",
-  },
   projects: {
     title: "Projects",
     team: "Team project",
@@ -150,7 +143,7 @@ const en: Ui = {
     status: { activo: "Active", terminado: "Finished", archivado: "Archived" },
   },
   achievements: {
-    title: "Achievements",
+    title: "Track record",
     kind: { premio: "Award", taller: "Workshop", certificacion: "Certification" },
   },
   contact: {
@@ -160,7 +153,6 @@ const en: Ui = {
   },
   footer: {
     label: "Footer",
-    madeBy: "Made by",
     llms: "llms.txt",
     docs: "Documentation",
     uses: "Uses",

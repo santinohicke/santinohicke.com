@@ -36,7 +36,12 @@
 
   /* Grilla de fondo (apenas visible) */
   --grid-cell: 56px;
-  --grid-line: light-dark(rgb(15 20 32 / 0.055), rgb(238 242 248 / 0.05));
+  --grid-line: light-dark(rgb(15 20 32 / 0.035), rgb(238 242 248 / 0.032));
+  /* Brillo de la grilla alrededor del puntero: el acento, tenue */
+  --grid-glow: light-dark(rgb(30 64 175 / 0.16), rgb(141 167 255 / 0.14));
+  /* Degradé de fondo fijo (siempre visible, no depende del mouse) */
+  --bg-wash: light-dark(rgb(30 64 175 / 0.075), rgb(43 79 196 / 0.16));
+  --bg-wash-2: light-dark(rgb(96 165 250 / 0.07), rgb(30 64 175 / 0.12));
 
   /* Placa (footer y ESP32): negro mate y plateado, iguales en claro y oscuro (brief §10) */
   --board-bg: #111214;
@@ -81,7 +86,7 @@
 
   /* Movimiento (brief §10: 400–600 ms, cubic-bezier(.2,.8,.2,1)) */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --t-reveal: 560ms;
+  --t-reveal: 800ms;
 }
 
 /* El toggle fija el tema; `color-scheme` hace que `light-dark()`, los controles y las barras lo sigan. */

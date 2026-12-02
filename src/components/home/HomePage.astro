@@ -4,7 +4,6 @@ import { getAhora, getLogros, getProyectos } from "../../lib/content";
 import { homeAlternates, type Locale } from "../../i18n/routes";
 import { ui } from "../../i18n/ui";
 import Base from "../../layouts/Base.astro";
-import Marquee from "../Marquee.astro";
 import ProjectCard from "../ProjectCard.astro";
 import Hero from "../hero/Hero.astro";
 import Contacto from "./Contacto.astro";
@@ -22,8 +21,6 @@ const [proyectos, logros, ahora] = await Promise.all([
   getLogros(),
   getAhora(),
 ]);
-// Tecnologías de la banda: la unión del `stack` de cada proyecto, en orden de aparición.
-const stack = [...new Set(proyectos.flatMap((p) => p.stack))];
 ---
 
 <Base
@@ -34,7 +31,6 @@ const stack = [...new Set(proyectos.flatMap((p) => p.stack))];
 >
   <Hero locale={locale} />
   <Intro locale={locale} ahora={ahora} />
-  <Marquee items={stack} label={t.marquee.label} />
 
   <section class="section" id="proyectos" aria-labelledby="proyectos-titulo">
     <div class="container">
@@ -43,8 +39,8 @@ const stack = [...new Set(proyectos.flatMap((p) => p.stack))];
       </div>
       <ul class="proyectos">
         {proyectos.map((proyecto, index) => (
-          <li>
-            <ProjectCard proyecto={proyecto} locale={locale} index={index} loading="lazy" />
+          <li class="reveal" style={`--i: ${index % 2}`}>
+            <ProjectCard proyecto={proyecto} locale={locale} loading="lazy" />
           </li>
         ))}
       </ul>
