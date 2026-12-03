@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as icarus from "../../src/vendor/icarus/icarus_wasm.js";
-import { Flight, runtimeOf, type IcarusRuntime } from "../../src/components/hero/rocket";
+import { Flight, runtimeOf, tipPose, type IcarusRuntime } from "../../src/components/hero/rocket";
 import {
   assistCommand,
   quantizeThrottle,
@@ -145,6 +145,7 @@ describe("modo asistido sobre el simulador real (episodios de Icarus)", () => {
     descentTicks: number;
     /** Altura (m) de las patas sobre el suelo de despegue cuando quedó posado. */
     restAltitude: number;
+    touchTilt: number;
   }
 
   /** Vuela `script` (intención por segundo de vuelo) y después suelta hasta tocar la plataforma virtual. */
@@ -170,6 +171,7 @@ describe("modo asistido sobre el simulador real (episodios de Icarus)", () => {
       ticks: 0,
       descentTicks: 0,
       restAltitude: 0,
+      touchTilt: 0,
     };
     const step = (intent: Intent): void => {
       flight.tick(assistCommand(flight.vehicle, flight.assistState(), intent, limits));
@@ -191,9 +193,10 @@ describe("modo asistido sobre el simulador real (episodios de Icarus)", () => {
     for (let i = 0; i < 6000 && !log.touched && flight.outcome === 0; i += 1) {
       step(descent);
       log.descentTicks += 1;
-      if (flight.altitude <= 0.05 && flight.value(flight.cur, "vy") <= 0.5) {
+      if (flight.altitude <= 0 && flight.value(flight.cur, "vy") <= 0.5) {
         log.touched = true;
         log.touchdownSpeed = Math.abs(flight.value(flight.cur, "vy"));
+        log.touchTilt = Math.abs(flight.value(flight.cur, "theta"));
         flight.settle();
         log.restAltitude = flight.value(flight.cur, "clearance") - flight.groundClearance;
       }
@@ -201,6 +204,30 @@ describe("modo asistido sobre el simulador real (episodios de Icarus)", () => {
     log.x = flight.value(flight.cur, "x");
     return { flight, log };
   }
+
+  it("tocando con una flecha apretada llega casi derecho y el apoyo pivota sobre la pata, sin salto", () => {
+    const { flight, log } = fly(11n, [{ seconds: 4, intent: UP }], undefined, RIGHT);
+    expect(log.touched).toBe(true);
+    expect(log.touchTilt).toBeLessThan(0.05);
+    flight.dispose();
+
+    // Apoyo inclinado a mano: la pose del pivote empieza donde estaba el cohete y termina en la posada.
+    const f = new Flight(rt, 3n);
+    f.groundClearance = f.value(f.cur, "clearance");
+    const before = { x: f.value(f.cur, "x"), y: f.value(f.cur, "y") };
+    f.cur[runtimeOf(icarus).telemetryIndex.theta] = 0.25;
+    const gap = f.value(f.cur, "clearance") - f.groundClearance;
+    const pivot = f.settle();
+    expect(pivot).not.toBeNull();
+    const start = tipPose(pivot!, pivot!.theta);
+    expect(start.x).toBeCloseTo(before.x, 6);
+    expect(start.y).toBeCloseTo(before.y - gap, 6);
+    const end = tipPose(pivot!, 0);
+    expect(end.x).toBeCloseTo(f.value(f.cur, "x"), 6);
+    expect(end.y).toBeCloseTo(f.value(f.cur, "y"), 6);
+    expect(f.value(f.cur, "theta")).toBe(0);
+    f.dispose();
+  });
 
   it("W despega y soltar baja solo hasta la plataforma, suave y con el motor siempre encendido", () => {
     const { flight, log } = fly(7n, [{ seconds: 6, intent: UP }]);

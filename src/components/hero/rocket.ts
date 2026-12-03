@@ -101,6 +101,24 @@ export function startAutopilotFlight(
   return flight;
 }
 
+/** Pivote del apoyo inclinado: la pata que tocó (m, mundo con y hacia arriba) y el ángulo de partida. */
+export interface Tip {
+  footX: number;
+  groundY: number;
+  /** x de esa pata en coordenadas del cuerpo (±leg_half_span). */
+  low: number;
+  cm: number;
+  theta: number;
+}
+
+/** Pose (m, rad) del cohete pivotando sobre la pata `tip` con ángulo `phi` (de `tip.theta` a 0). */
+export function tipPose(tip: Tip, phi: number): { x: number; y: number } {
+  return {
+    x: tip.footX - tip.low * Math.cos(phi) - tip.cm * Math.sin(phi),
+    y: tip.groundY - tip.low * Math.sin(phi) + tip.cm * Math.cos(phi),
+  };
+}
+
 export class Flight {
   readonly info: VehicleInfo;
   /** Telemetría del tick anterior y del actual (para interpolar al dibujar). */
@@ -196,15 +214,31 @@ export class Flight {
   }
 
   /**
-   * Aterrizaje virtual del vuelo asistido: el cohete queda posado en la plataforma virtual, derecho y
-   * sin velocidad ni empuje. Solo cambia lo que se muestra; el simulador no se toca. El último cuadro se
-   * interpola desde la posición real del tick anterior (sin salto): la corrección es de pocos centímetros
-   * porque el toque se detecta apenas las patas llegan al suelo.
+   * Aterrizaje virtual del vuelo asistido: el cohete queda posado, derecho y sin velocidad ni empuje.
+   * Solo cambia lo que se muestra; el simulador no se toca.
+   *
+   * Si toca inclinado, no se endereza en el lugar: apoya la pata más baja y cae sobre ella hasta quedar
+   * derecho (como un cohete real sobre sus patas). Por eso la posición final es la que resulta de pivotar
+   * sobre esa pata, y devuelve el pivote para que stage.ts anime la caída. `null` si ya tocó derecho.
    */
-  settle(): void {
+  settle(): Tip | null {
+    const v = (f: TelemetryField): number => this.value(this.cur, f);
+    const theta = v("theta");
+    const cm = v("cm_height");
+    const x = v("x");
+    const y = v("y");
+    // Pata más baja, en coordenadas del cuerpo (m): con θ > 0 la nariz va a la izquierda y baja la izquierda.
+    const low = theta >= 0 ? -this.info.leg_half_span : this.info.leg_half_span;
+    // Mundo con y hacia arriba: punto del cuerpo (bx, −cm) rotado θ antihorario.
+    const footX = x + low * Math.cos(theta) + cm * Math.sin(theta);
+    const footOffsetY = low * Math.sin(theta) - cm * Math.cos(theta);
+    // Suelo que tiene debajo (la plataforma o el piso), en la misma y del simulador.
+    const rest = this.groundClearance + this.groundLevel;
+    const groundY = y + footOffsetY - (v("clearance") - rest);
+
     const next = Float64Array.from(this.cur);
-    const zero = (f: TelemetryField): void => {
-      next[this.rt.telemetryIndex[f]] = 0;
+    const set = (f: TelemetryField, value: number): void => {
+      next[this.rt.telemetryIndex[f]] = value;
     };
     for (const f of [
       "vx",
@@ -216,14 +250,14 @@ export class Flight {
       "thrust_fraction",
       "engine_on",
     ] as const)
-      zero(f);
-    // Apoyado en el suelo que tiene debajo (la plataforma o el piso): la y baja o sube lo mismo que la clearance.
-    const rest = this.groundClearance + this.groundLevel;
-    next[this.rt.telemetryIndex.y] =
-      this.value(this.cur, "y") + (rest - this.value(this.cur, "clearance"));
-    next[this.rt.telemetryIndex.clearance] = rest;
-    this.prev = this.cur;
+      set(f, 0);
+    // Derecho, con la pata que apoyó en el mismo lugar.
+    set("x", footX - low);
+    set("y", groundY + cm);
+    set("clearance", rest);
+    this.prev = next;
     this.cur = next;
+    return Math.abs(theta) < 0.005 ? null : { footX, groundY, low, cm, theta };
   }
 
   /**

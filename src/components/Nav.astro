@@ -94,8 +94,8 @@ const isCurrent = (href: string): boolean => href.replace(/\/$/, "") === pathnam
 
 <style>
   /* Barra: arriba de todo ocupa el ancho del contenido y está «suelta» (sin fondo ni borde). Al bajar
-     (nav.ts pone data-scrolled) se forma la burbuja: se angosta, toma un fondo apenas translúcido con blur
-     y baja con la página. Sin JS la burbuja está siempre, para que se lea sobre cualquier contenido. */
+     (nav.ts pone data-scrolled) se forma la burbuja alrededor, del mismo ancho: fondo apenas translúcido con
+     blur, y baja con la página. Sin JS la burbuja está siempre, para que se lea sobre cualquier contenido. */
   .nav-wrap {
     position: fixed;
     inset: 0 0 auto;
@@ -121,15 +121,15 @@ const isCurrent = (href: string): boolean => href.replace(/\/$/, "") === pathnam
     box-shadow: none;
     pointer-events: auto;
     transition:
-      max-width 450ms var(--ease),
       background-color 300ms var(--ease),
       border-color 300ms var(--ease),
       box-shadow 300ms var(--ease),
       backdrop-filter 300ms var(--ease);
   }
 
-  .nav__links {
-    margin-inline: auto;
+  /* Links a la izquierda, junto al logo; idioma y tema a la derecha. */
+  .nav__tools {
+    margin-inline-start: auto;
   }
 
   .nav-wrap[data-scrolled],
@@ -139,7 +139,6 @@ const isCurrent = (href: string): boolean => href.replace(/\/$/, "") === pathnam
 
   .nav-wrap[data-scrolled] .nav,
   :global(html:not(.js)) .nav {
-    max-width: 52rem;
     border-color: var(--line);
     background: color-mix(in srgb, var(--surface) 84%, transparent);
     box-shadow: var(--shadow-card);

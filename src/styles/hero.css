@@ -155,6 +155,12 @@
 }
 
 /* Control manual: abajo a la derecha, chiquito, con el gráfico de teclas al lado. Aparece al aterrizar. */
+/* Los controles quedan siempre por encima de las letras y del cohete (antes una letra suelta los tapaba). */
+.hero__controls,
+.hero__dock {
+  z-index: 3;
+}
+
 .hero__dock {
   position: absolute;
   right: 4vw;

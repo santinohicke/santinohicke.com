@@ -26,7 +26,7 @@ import {
 import { FpsMeter } from "./fps";
 import { Letters } from "./letters";
 import { drawRocket, fitCanvas, poseAt, type Nozzle, type Palette, type Pose } from "./render";
-import { Flight, loadIcarus, randomSeed, startAutopilotFlight } from "./rocket";
+import { Flight, loadIcarus, randomSeed, startAutopilotFlight, tipPose, type Tip } from "./rocket";
 
 const PHYSICS_MS = STEP * 1000;
 const MAX_STEPS = 5;
@@ -214,6 +214,8 @@ export async function mountHero(
   let episode = 1;
   /** Cuánto más abajo que la plataforma (px) se apoya el cohete posado: 0 sobre ella, `pad.height` en el piso. */
   let restDrop = 0;
+  /** Apoyo inclinado en curso: cae sobre la pata que tocó hasta quedar derecho (ver Flight.settle). */
+  let tip: { pivot: Tip; t: number; duration: number } | null = null;
   /** Segundos desde que el autopilot se posó (anima la caída al piso si tocó fuera de la plataforma). */
   let fallS = FALL_S;
 
@@ -286,6 +288,7 @@ export async function mountHero(
     manual = false;
     restDrop = 0;
     fallS = 0;
+    tip = null;
     keys.releaseAll();
     rocketAcc = 0;
     episode += 1;
@@ -359,6 +362,7 @@ export async function mountHero(
     parked = false;
     rocketAcc = 0;
     fallS = 0;
+    tip = null;
     episode += 1;
     altMs = Number.NEGATIVE_INFINITY;
     publish();
@@ -406,7 +410,9 @@ export async function mountHero(
     const vy = flight.value(flight.cur, "vy");
     const touching = flight.altitude <= 0 && vy <= TOUCH_MAX_VY;
     if (flight.outcome !== 0 || touching) {
-      flight.settle();
+      const pivot = flight.settle();
+      // Cuanto más inclinado, más tarda en caer sobre las patas (0,1 s + ~0,8 s por radián).
+      tip = pivot ? { pivot, t: 0, duration: 0.1 + 0.8 * Math.abs(pivot.theta) } : null;
       if (!manual) keys.releaseAll();
       park();
     }
@@ -431,6 +437,19 @@ export async function mountHero(
     if (parked && pilot === "autopilot") {
       const t = Math.min(1, fallS / FALL_S);
       pose.y += restDrop * t * t;
+    }
+    // Posado, el motor está apagado: el último tick de Icarus puede traer el empuje del frenado final,
+    // y dibujarlo dejaba una llamita «quemando» la plataforma.
+    if (parked) pose.engineOn = false;
+    if (parked && tip) {
+      // Cae como un cuerpo que se vence: arranca lento y se acelera hasta apoyar la otra pata.
+      tip.t = Math.min(1, tip.t + deltaMs / 1000 / tip.duration);
+      const phi = tip.pivot.theta * (1 - tip.t * tip.t);
+      const p = tipPose(tip.pivot, phi);
+      pose.x = frame.originX + p.x * frame.scale;
+      pose.y = frame.groundY - p.y * frame.scale;
+      pose.theta = phi;
+      if (tip.t >= 1) tip = null;
     }
     r.ctx.clearRect(0, 0, layout.width, layout.height);
     return { pose, nozzle: drawRocket(r.ctx, pose, flight.info, layout.frame.scale, colors) };
@@ -479,10 +498,13 @@ export async function mountHero(
       bodyAt = lerpPlacement(from, target, (i + 1) / b.steps);
       rocketBody.follow(bodyAt, STEP);
       letters.wake(rocketBody.overlapping(letters.homeBodies()));
-      // En el aterrizaje automático el escape no despierta letras quietas (antes a veces tiraba la «R» de al
-      // lado de la plataforma sin que nadie hiciera nada). Si el cohete las toca, sí caen; y con el control en
-      // mano el escape las despierta como siempre.
-      letters.applyPush((x, y) => exhaustPush(field, x, y), pilot !== "autopilot");
+      // El «viento» del escape desacomoda las letras, salvo en el primer aterrizaje automático al cargar la
+      // página: ahí no despierta letras quietas (antes a veces tiraba la «R» de al lado de la plataforma sin
+      // que nadie hiciera nada). Si el cohete las toca, sí caen.
+      letters.applyPush(
+        (x, y) => exhaustPush(field, x, y),
+        !(pilot === "autopilot" && episode === 1),
+      );
       letters.beforeStep();
       world.step(STEP, VELOCITY_ITERATIONS, POSITION_ITERATIONS);
       letters.afterStep();

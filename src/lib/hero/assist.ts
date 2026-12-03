@@ -65,7 +65,9 @@ export const TUNING = {
   axWall: 1.5,
   /** Cerca del suelo no se mueve de costado (m). */
   lowAltitude: 1.5,
-  lowAltitudeBlend: 10,
+  lowAltitudeBlend: 25,
+  /** Tramo (m) sobre `lowAltitude` en el que la inclinación pedida baja a cero para tocar derecho. */
+  uprightBlend: 6,
   tiltMax: 0.32,
   kTheta: 1.2,
   kOmega: 2.2,
@@ -137,7 +139,7 @@ export function assistCommand(
   // ax = −T·sin(θ)/m: ir a la izquierda (ax < 0) es inclinar la nariz a la izquierda (θ > 0).
   // Cerca del suelo la inclinación pedida se va a cero: llega derecho y apoya las dos patas (sin enderezarse
   // de golpe al posarse).
-  const upright = clamp((s.altitude - t.lowAltitude) / t.lowAltitude, 0, 1);
+  const upright = clamp((s.altitude - t.lowAltitude) / t.uprightBlend, 0, 1);
   const thetaCmd = clamp(-Math.atan(axCmd / G), -t.tiltMax, t.tiltMax) * upright;
 
   // Actitud: ángulo → velocidad angular pedida → torque. Gimbal primero, RCS con lo que falte.
