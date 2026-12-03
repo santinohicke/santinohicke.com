@@ -32,3 +32,13 @@ Santino delegó todas las decisiones el 2026-12-02 («andá por la recomendada s
 22. **Certificado C1 publicado como imagen**, blanqueado. Tapé el número de verificación, el de certificado, la referencia del centro y el número de serie: con el nombre alcanzan para hacerse pasar por vos ante Cambridge. Las notas por sección quedan visibles en la imagen.
 23. **Foto del taller:** usé la diapositiva de Spec-Kit, la única imagen que seguro es del taller. No usé `charla.png` porque no sé si es el taller.
 24. **Footer:** saqué los conectores con redes, que ya están en Contacto. Quedó una placa fina con tu nombre, los links internos y el ©.
+
+## Correcciones del 2026-12-02 (tercera ronda)
+
+25. **CV:** reemplacé los PDF de `/cv` y `/en/cv` por los de `Portfolio/Generico`, sin el teléfono; el resto del encabezado queda igual y con links. **Ojo:** los CV anteriores (con teléfono, el mail de la UCA y la URL vieja de LinkedIn) siguen en el historial de git del repo público (commit `5b80e26`). Borrarlos de ahí exige reescribir el historial con force-push; no lo hice sin tu OK.
+26. **Certificado de Casa do Brasil:** lo enderecé y lo limpié, y borré la línea «DNI / Pasaporte» con el número. «Aprobó el nivel 4, Intermediário II» quedó centrado en su lugar.
+27. **Crédito de KiCad:** lo saqué de la tarjeta del ESP32, pero sigue en `/uses` («Créditos de modelos 3D»), porque la licencia CC-BY-SA 4.0 obliga a citar la fuente en algún lado.
+28. **Áreas que exploro:** agregué «Backend y bases de datos», «Nube y CI/CD» y «Desarrollo web y frontend», con lo que figura en tu CV (PostgreSQL, MySQL, SQLite, AWS, GitHub Actions, Tailwind, etc.).
+29. **La «R» que se caía:** el chorro del motor en el aterrizaje automático la despertaba. Ahora, en el aterrizaje automático, el chorro solo empuja letras ya sueltas; si el cohete toca una letra, sí cae. Con el control en tus manos, el chorro las sigue tirando.
+30. **Aterrizaje después de «Soltar»:** se daba por posado a 5 cm del piso, se enderezaba de golpe y, si bajaba rápido, atravesaba el piso y lo subía de un salto. Ahora toca cuando las patas llegan al piso (aunque sea brusco), llega derecho porque deja de inclinarse en los últimos metros, y el último cuadro sale de la posición real, sin salto.
+31. **Indexación:** Bing (y Yandex, Seznam, Naver) vía IndexNow, con la clave en `public/b2f68eb320c031dc9f11136f6cd2430b.txt`. Para Google hace falta tu cuenta: ver «Qué falta» en la respuesta del chat.

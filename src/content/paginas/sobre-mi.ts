@@ -53,6 +53,9 @@ const ES: SobreMiContent = {
       "Sistemas de control y simulación física (Rust, WebAssembly, PID, RL)",
       "Electrónica embebida (ESP32, FreeRTOS, sensores y tolerancia a fallos)",
       "Redes e infraestructura propia (Linux, Docker, Tailscale)",
+      "Backend y bases de datos (Python, Node.js, Flask, APIs REST, PostgreSQL, MySQL, SQLite)",
+      "Nube y CI/CD (AWS, GitHub Actions, Git)",
+      "Desarrollo web y frontend (TypeScript, JavaScript, React, Next.js, Astro, Tailwind CSS)",
     ],
     campusPhotoAlt:
       "Edificio de la Pontificia Universidad Católica Argentina (UCA) en Puerto Madero, Buenos Aires",
@@ -73,6 +76,11 @@ const ES: SobreMiContent = {
         name: "Inglés",
         detail:
           "Certificado Cambridge C1 Advanced (29 de noviembre de 2023, Buenos Aires). Puntaje 196 de 210 en la escala Cambridge (Grade B).",
+      },
+      {
+        name: "Portugués",
+        detail:
+          "Nivel 4, Intermediário II, aprobado en el Centro de Cultura Casa do Brasil (5 de diciembre de 2022, Buenos Aires).",
       },
     ],
   },
@@ -109,6 +117,9 @@ const EN: SobreMiContent = {
       "Control systems and physics simulation (Rust, WebAssembly, PID, RL)",
       "Embedded electronics (ESP32, FreeRTOS, sensors, fault tolerance)",
       "Networking and self-hosted infrastructure (Linux, Docker, Tailscale)",
+      "Backend and databases (Python, Node.js, Flask, REST APIs, PostgreSQL, MySQL, SQLite)",
+      "Cloud and CI/CD (AWS, GitHub Actions, Git)",
+      "Web and frontend development (TypeScript, JavaScript, React, Next.js, Astro, Tailwind CSS)",
     ],
     campusPhotoAlt:
       "Pontifical Catholic University of Argentina (UCA) building in Puerto Madero, Buenos Aires",
@@ -129,6 +140,11 @@ const EN: SobreMiContent = {
         name: "English",
         detail:
           "Cambridge C1 Advanced (November 29, 2023, Buenos Aires). Score of 196 out of 210 on the Cambridge English Scale (Grade B).",
+      },
+      {
+        name: "Portuguese",
+        detail:
+          "Level 4, Intermediário II, passed at Centro de Cultura Casa do Brasil (December 5, 2022, Buenos Aires).",
       },
     ],
   },

@@ -34,13 +34,11 @@ const MAX_STEPS = 5;
 const REACH_IN_ROCKETS = 2;
 const EXHAUST_HALF_ANGLE = 1.2;
 const EXHAUST_MAX_DELTA_V = 1;
-/** Vuelo asistido: toque virtual de la plataforma (m y m/s), reserva de combustible y margen del techo. */
-const TOUCH_ALTITUDE = 0.05;
+/**
+ * Vuelo asistido: el toque virtual es cuando las patas llegan al suelo (altitud ≤ 0) bajando o casi quieto.
+ * Sin margen de «imán» por encima ni tolerancia para atravesarlo: toca donde está, aunque toque rápido.
+ */
 const TOUCH_MAX_VY = 0.5;
-/** Un toque más rápido que esto no cuenta como aterrizaje (el control sigue frenando)... */
-const TOUCH_MIN_VY = -2;
-/** ...salvo que ya haya atravesado el suelo por más de esto (m): ahí se da por posado igual. */
-const TOUCH_PENETRATION = 1;
 /** Caída (s) del cohete del autopilot que tocó fuera de la plataforma hasta apoyarse en el piso. */
 const FALL_S = 0.18;
 const PROPELLANT_RESERVE_KG = 700;
@@ -406,10 +404,7 @@ export async function mountHero(
       ),
     );
     const vy = flight.value(flight.cur, "vy");
-    const touching =
-      flight.altitude <= TOUCH_ALTITUDE &&
-      vy <= TOUCH_MAX_VY &&
-      (vy >= TOUCH_MIN_VY || flight.altitude <= -TOUCH_PENETRATION);
+    const touching = flight.altitude <= 0 && vy <= TOUCH_MAX_VY;
     if (flight.outcome !== 0 || touching) {
       flight.settle();
       if (!manual) keys.releaseAll();
@@ -484,7 +479,10 @@ export async function mountHero(
       bodyAt = lerpPlacement(from, target, (i + 1) / b.steps);
       rocketBody.follow(bodyAt, STEP);
       letters.wake(rocketBody.overlapping(letters.homeBodies()));
-      letters.applyPush((x, y) => exhaustPush(field, x, y));
+      // En el aterrizaje automático el escape no despierta letras quietas (antes a veces tiraba la «R» de al
+      // lado de la plataforma sin que nadie hiciera nada). Si el cohete las toca, sí caen; y con el control en
+      // mano el escape las despierta como siempre.
+      letters.applyPush((x, y) => exhaustPush(field, x, y), pilot !== "autopilot");
       letters.beforeStep();
       world.step(STEP, VELOCITY_ITERATIONS, POSITION_ITERATIONS);
       letters.afterStep();

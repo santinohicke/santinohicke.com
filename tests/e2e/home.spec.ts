@@ -76,7 +76,7 @@ for (const L of LOCALES) {
       expect(hrefs).toEqual(PROYECTOS.map((p) => L.project(p.slug)));
 
       await expect(page.locator("#logros h2")).toHaveText(L.logros);
-      await expect(page.locator("#logros .logro")).toHaveCount(3);
+      await expect(page.locator("#logros .logro")).toHaveCount(4);
       await expect(page.locator("#logros")).toContainText("196");
 
       await expect(page.locator("#contacto h2")).toHaveText(L.contacto);
@@ -356,4 +356,33 @@ test("ninguna página usa la URL vieja de LinkedIn ni deja imágenes sin alt", a
     const withoutAlt = await page.$$eval("img:not([alt])", (els) => els.length);
     expect(withoutAlt, url).toBe(0);
   }
+});
+
+test.describe("trayectoria y contacto (correcciones 2026-12-02)", () => {
+  test("las imágenes de Trayectoria se agrandan al tocarlas y se cierran con Esc", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const zoom = page.locator("#logros [data-zoom]");
+    await expect(zoom).toHaveCount(4);
+    await zoom.last().scrollIntoViewIfNeeded();
+    await zoom.last().click();
+    const dialog = page.locator("[data-zoom-dialog]");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator("img")).toHaveAttribute("alt", /Casa do Brasil/);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  });
+
+  test("el taller enlaza al Ing. Ricardo Di Pasquale; contacto sin botón de email y CV en otra pestaña", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(
+      page.locator('#logros a[href="https://www.linkedin.com/in/ricardodipasquale/"]'),
+    ).toHaveText("Ing. Ricardo Di Pasquale");
+    await expect(page.locator("#contacto .contacto__lista a[href^='mailto:']")).toHaveCount(0);
+    await expect(page.locator("#contacto a[href^='mailto:']")).toHaveCount(1);
+    await expect(page.locator('#contacto a[href="/cv"]')).toHaveAttribute("target", "_blank");
+  });
 });

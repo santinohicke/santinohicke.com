@@ -13,7 +13,7 @@ import {
   sectionPath,
 } from "../../src/i18n/routes";
 import { ui } from "../../src/i18n/ui";
-import { formatFecha, hostOf } from "../../src/lib/format";
+import { formatFecha, hostOf, inlineLinks } from "../../src/lib/format";
 import { HEAD_SCRIPT } from "../../src/lib/head-script";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -235,5 +235,19 @@ describe("script del <head> (tema sin flash)", () => {
     expect(run("claro", true).theme).toBe("claro");
     expect(run("raro", false)).toEqual({ classes: ["js"] });
     expect(run(null, true).theme).toBeUndefined();
+  });
+});
+
+describe("inlineLinks", () => {
+  it("parte el texto en tramos y solo convierte links https", () => {
+    expect(inlineLinks("A cargo del [Ing. X](https://ejemplo.com/x/). Fin")).toEqual([
+      { text: "A cargo del " },
+      { text: "Ing. X", href: "https://ejemplo.com/x/" },
+      { text: ". Fin" },
+    ]);
+    expect(inlineLinks("[malo](javascript:alert(1))")).toEqual([
+      { text: "[malo](javascript:alert(1))" },
+    ]);
+    expect(inlineLinks("sin links")).toEqual([{ text: "sin links" }]);
   });
 });

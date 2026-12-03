@@ -23,3 +23,26 @@ export function formatFecha(fecha: string, locale: Locale): string {
 export function hostOf(url: string): string {
   return new URL(url).hostname.replace(/^www\./, "");
 }
+
+export interface TextoConLink {
+  text: string;
+  href?: string;
+}
+
+/**
+ * Parte un texto con links estilo Markdown (`[texto](https://…)`) en tramos. Solo acepta https:
+ * cualquier otra cosa queda como texto literal.
+ */
+export function inlineLinks(texto: string): TextoConLink[] {
+  const out: TextoConLink[] = [];
+  const re = /\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g;
+  let last = 0;
+  for (const m of texto.matchAll(re)) {
+    const i = m.index ?? 0;
+    if (i > last) out.push({ text: texto.slice(last, i) });
+    out.push({ text: m[1] ?? "", href: m[2] ?? "" });
+    last = i + m[0].length;
+  }
+  if (last < texto.length) out.push({ text: texto.slice(last) });
+  return out;
+}

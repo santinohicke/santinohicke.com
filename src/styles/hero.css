@@ -147,7 +147,8 @@
 
 .hero__controls {
   position: absolute;
-  top: 1.25rem;
+  /* Debajo de la barra (que arriba de todo ocupa el ancho del contenido). */
+  top: 5.5rem;
   right: 4vw;
   display: flex;
   gap: 0.5rem;
@@ -214,13 +215,6 @@
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
-}
-
-/* Debajo de 1200 px la pastilla del nav (centrada, arriba) llega hasta los controles: bajan. */
-@media (max-width: 1199px) {
-  .hero__controls {
-    top: 5rem;
-  }
 }
 
 @media (max-width: 767px) {

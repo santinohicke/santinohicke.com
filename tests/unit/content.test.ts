@@ -133,12 +133,12 @@ describe("colecciones de contenido real", () => {
     }
   });
 
-  it("valida los 3 logros sin promedio de la UCA y con imagen de podio existente", () => {
+  it("valida los 4 logros sin promedio de la UCA y con imagen de podio existente", () => {
     const logroFiles = fs
       .readdirSync(LOGROS_DIR)
       .filter((name) => name.endsWith(".md"))
       .sort();
-    expect(logroFiles).toHaveLength(3);
+    expect(logroFiles).toHaveLength(4);
 
     const parsedLogros = logroFiles.map((fileName) => {
       const filePath = path.join(LOGROS_DIR, fileName);
@@ -151,7 +151,7 @@ describe("colecciones de contenido real", () => {
     });
 
     const ordenes = parsedLogros.map((l) => l.data.orden);
-    expect(new Set(ordenes).size).toBe(3);
+    expect(new Set(ordenes).size).toBe(4);
 
     const dev3pack = parsedLogros.find((l) => l.id === "dev3pack");
     expect(dev3pack?.data.imagen).toBe("../../assets/logros/podio-novate.png");
@@ -159,6 +159,15 @@ describe("colecciones de contenido real", () => {
 
     const taller = parsedLogros.find((l) => l.id === "taller-sdd-idd-uca");
     expect(taller?.data.detalle.toLowerCase()).toContain("participante");
+    expect(taller?.data.detalle).toContain(
+      "[Ing. Ricardo Di Pasquale](https://www.linkedin.com/in/ricardodipasquale/)",
+    );
+
+    // Cada imagen existe en disco (el DNI del certificado de Casa do Brasil va borrado en la imagen).
+    for (const logro of parsedLogros) {
+      if (logro.data.imagen)
+        expect(fs.existsSync(path.resolve(LOGROS_DIR, logro.data.imagen))).toBe(true);
+    }
 
     for (const logro of parsedLogros) {
       const texto = `${logro.data.titulo} ${logro.data.detalle}`.toLowerCase();
@@ -169,14 +178,14 @@ describe("colecciones de contenido real", () => {
     }
   });
 
-  it("valida ahora.md con Novate en Dev3pack e Icarus RL", () => {
+  it("valida ahora.md: 4.º año, pasantía y Dev3pack, en ese orden (pedido de Santino, 2026-12-02)", () => {
     const { data } = readMarkdown(path.join(CONTENT_DIR, "ahora.md"));
     const parsed = ahoraSchema.parse(data);
-    const unido = parsed.items.map((item) => item.es.toLowerCase()).join(" ");
-    expect(unido).toContain("novate");
-    expect(unido).toContain("dev3pack");
-    expect(unido).toContain("icarus");
-    expect(unido).toContain("aprendizaje por refuerzo");
+    const items = parsed.items.map((item) => item.es.toLowerCase());
+    expect(items).toHaveLength(3);
+    expect(items[0]).toContain("4.º año");
+    expect(items[1]).toContain("pasantía");
+    expect(items[2]).toBe("2.º puesto en argentina en la dev3pack global hackathon 2026 (novate).");
   });
 });
 

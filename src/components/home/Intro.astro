@@ -18,7 +18,7 @@ const linea = locale === "en" ? PERFIL.lineaEn : PERFIL.linea;
 
 <section class="intro section" aria-labelledby="ahora-titulo">
   <div class="container intro__grid">
-    <div class="intro__main reveal">
+    <div class="intro__main">
       <p class="intro__lead">{linea}</p>
       <a class="intro__more" href={pagePath("about", locale)}>
         {t.more}
@@ -26,7 +26,7 @@ const linea = locale === "en" ? PERFIL.lineaEn : PERFIL.linea;
       </a>
     </div>
 
-    <div class="now reveal" style="--i: 1">
+    <div class="now">
       <h2 class="now__title" id="ahora-titulo">
         {t.nowTitle}
       </h2>

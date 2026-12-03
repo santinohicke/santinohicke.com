@@ -55,10 +55,11 @@ const es = {
   achievements: {
     title: "Trayectoria",
     kind: { premio: "Premio", taller: "Taller", certificacion: "Certificación" },
+    enlarge: "Ver imagen grande",
+    close: "Cerrar",
   },
   contact: {
     title: "Contacto",
-    lead: "Si algo de esto te interesa, escribime. El código está en GitHub.",
     list: "Dónde encontrarme",
   },
   footer: {
@@ -137,10 +138,11 @@ const en: Ui = {
   achievements: {
     title: "Track record",
     kind: { premio: "Award", taller: "Workshop", certificacion: "Certification" },
+    enlarge: "View larger image",
+    close: "Close",
   },
   contact: {
     title: "Contact",
-    lead: "If any of this interests you, write me. The code is on GitHub.",
     list: "Where to find me",
   },
   footer: {

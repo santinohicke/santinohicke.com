@@ -135,7 +135,10 @@ export function assistCommand(
   vxTarget *= clamp((s.altitude - t.lowAltitude) / t.lowAltitudeBlend, 0, 1);
   const axCmd = clamp(t.kLateral * (vxTarget - s.vx), -t.axMax, t.axMax);
   // ax = −T·sin(θ)/m: ir a la izquierda (ax < 0) es inclinar la nariz a la izquierda (θ > 0).
-  const thetaCmd = clamp(-Math.atan(axCmd / G), -t.tiltMax, t.tiltMax);
+  // Cerca del suelo la inclinación pedida se va a cero: llega derecho y apoya las dos patas (sin enderezarse
+  // de golpe al posarse).
+  const upright = clamp((s.altitude - t.lowAltitude) / t.lowAltitude, 0, 1);
+  const thetaCmd = clamp(-Math.atan(axCmd / G), -t.tiltMax, t.tiltMax) * upright;
 
   // Actitud: ángulo → velocidad angular pedida → torque. Gimbal primero, RCS con lo que falte.
   const inertia = (s.mass * v.length * v.length) / 14;

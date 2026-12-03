@@ -25,7 +25,6 @@ export interface UsesContent {
     title: string;
     items: readonly { label: string; detail: string }[];
     photoAlt: string;
-    photoCaption: string;
   };
   credits: {
     title: string;
@@ -86,7 +85,6 @@ const ES: UsesContent = {
       },
     ],
     photoAlt: "Laptop con VS Code abierto junto a un mate y un termo",
-    photoCaption: "VS Code y mate durante el desarrollo.",
   },
   credits: {
     title: "Créditos de modelos 3D",
@@ -147,7 +145,6 @@ const EN: UsesContent = {
       },
     ],
     photoAlt: "Laptop running VS Code next to a mate and thermos",
-    photoCaption: "VS Code and mate during development.",
   },
   credits: {
     title: "3D model credits",

@@ -1,6 +1,6 @@
 ---
 // Sección de contacto: el mail primero y los cinco contactos de perfil.ts (fuente única).
-// A la derecha (desde 56 rem), el ESP32 3D negro con su crédito CC-BY-SA; en celu queda debajo de los links.
+// A la derecha (desde 56 rem), el ESP32 3D negro (crédito CC-BY-SA en /uses); en celu queda debajo de los links.
 import Esp32 from "../esp32/Esp32.astro";
 import { PERFIL } from "../../data/perfil";
 import type { Locale } from "../../i18n/routes";
@@ -14,12 +14,15 @@ const { locale } = Astro.props;
 const t = ui(locale).contact;
 const en = locale === "en";
 const conEscena = true;
-const contactos = PERFIL.contactos.map((c) => ({
-  id: c.id,
-  label: en ? c.etiquetaEn : c.etiqueta,
-  href: en && "hrefEn" in c ? c.hrefEn : c.href,
-  externo: c.externo,
-}));
+// El mail ya va gigante arriba: no se repite como botón. El CV abre en otra pestaña.
+const contactos = PERFIL.contactos
+  .filter((c) => c.id !== "email")
+  .map((c) => ({
+    id: c.id,
+    label: en ? c.etiquetaEn : c.etiqueta,
+    href: en && "hrefEn" in c ? c.hrefEn : c.href,
+    nuevaPestana: c.externo || c.id === "cv",
+  }));
 ---
 
 <section
@@ -30,7 +33,6 @@ const contactos = PERFIL.contactos.map((c) => ({
   <div class="container contacto__grid">
     <div class="contacto__texto reveal">
       <h2 id="contacto-titulo">{t.title}</h2>
-      <p class="contacto__lead">{t.lead}</p>
       <a class="contacto__mail" href={`mailto:${PERFIL.email}`}>
         {PERFIL.email}
       </a>
@@ -40,8 +42,8 @@ const contactos = PERFIL.contactos.map((c) => ({
             <a
               class="btn"
               href={c.href}
-              rel={c.externo ? "noopener" : undefined}
-              target={c.externo ? "_blank" : undefined}
+              rel={c.nuevaPestana ? "noopener" : undefined}
+              target={c.nuevaPestana ? "_blank" : undefined}
             >
               {c.label}
             </a>
@@ -63,13 +65,6 @@ const contactos = PERFIL.contactos.map((c) => ({
     display: grid;
     gap: var(--space-7);
     align-items: center;
-  }
-
-  .contacto__lead {
-    max-width: 30em;
-    margin-top: var(--space-5);
-    color: var(--ink-2);
-    font-size: var(--step-1);
   }
 
   .contacto__mail {

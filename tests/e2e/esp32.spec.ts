@@ -45,12 +45,8 @@ for (const [locale, url, cv] of [
       for (const href of LINKS)
         await expect(page.locator(`#contacto a[href="${href}"]`).first()).toBeAttached();
       await expect(page.locator(`#contacto a[href="${cv}"]`)).toHaveCount(1);
-      const credito = page.locator("#contacto .esp32__credito");
-      await expect(credito).toBeVisible();
-      await expect(credito).toContainText("KiCad");
-      await expect(credito.locator('a[href*="creativecommons.org/licenses/by-sa/4.0"]')).toHaveText(
-        "CC-BY-SA 4.0",
-      );
+      // El crédito CC-BY-SA de los modelos de KiCad vive en /uses, no en la tarjeta.
+      await expect(page.locator("#contacto .esp32__credito")).toHaveCount(0);
       await ctx.close();
     });
 

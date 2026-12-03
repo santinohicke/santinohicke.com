@@ -1,10 +1,12 @@
 ---
-// Logros y charlas: una fila por logro (fecha, tipo, título, detalle, lugar), desde src/content/logros/.
-import { Image } from "astro:assets";
+// Trayectoria: una fila por logro (fecha, tipo, título, detalle, lugar), desde src/content/logros/.
+// El detalle acepta links `[texto](https://…)`. Las imágenes se agrandan al tocarlas (lightbox.ts);
+// sin JS, el link abre la imagen grande.
+import { getImage, Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import type { Locale } from "../../i18n/routes";
 import { ui } from "../../i18n/ui";
-import { formatFecha, hostOf } from "../../lib/format";
+import { formatFecha, hostOf, inlineLinks } from "../../lib/format";
 import type { Logro } from "../../lib/content";
 
 interface Props {
@@ -15,6 +17,9 @@ interface Props {
 const { locale, logros } = Astro.props;
 const t = ui(locale).achievements;
 const en = locale === "en";
+const grandes = await Promise.all(
+  logros.map((l) => (l.imagen ? getImage({ src: l.imagen, width: 1600 }) : null)),
+);
 ---
 
 <section class="section" id="logros" aria-labelledby="logros-titulo">
@@ -25,6 +30,7 @@ const en = locale === "en";
 
     <ol class="logros">
       {logros.map((logro, index) => {
+        const grande = grandes[index];
         const titulo = en ? logro.titulo_en : logro.titulo;
         const detalle = en ? logro.detalle_en : logro.detalle;
         const lugar = en ? logro.lugar_en : logro.lugar;
@@ -36,7 +42,19 @@ const en = locale === "en";
             <div class="logro__body">
               <p class="logro__tipo">{t.kind[logro.tipo]}</p>
               <h3 class="logro__titulo">{titulo}</h3>
-              {detalle && <p class="logro__detalle">{detalle}</p>}
+              {detalle && (
+                <p class="logro__detalle">
+                  {inlineLinks(detalle).map((tramo) =>
+                    tramo.href ? (
+                      <a href={tramo.href} target="_blank" rel="noopener">
+                        {tramo.text}
+                      </a>
+                    ) : (
+                      tramo.text
+                    ),
+                  )}
+                </p>
+              )}
               {lugar && <p class="logro__lugar">{lugar}</p>}
               {logro.link && (
                 <a class="logro__link" href={logro.link} target="_blank" rel="noopener">
@@ -45,23 +63,43 @@ const en = locale === "en";
                 </a>
               )}
             </div>
-            {logro.imagen && (
-              <Image
-                class="logro__img"
-                src={logro.imagen}
-                alt={logro.alt ?? ""}
-                widths={[320, 640]}
-                sizes="(min-width: 56rem) 20rem, 90vw"
-                loading="lazy"
-                decoding="async"
-              />
+            {logro.imagen && grande && (
+              <a
+                class="logro__zoom"
+                href={grande.src}
+                data-zoom
+                data-alt={logro.alt ?? ""}
+                aria-label={`${t.enlarge}: ${titulo}`}
+              >
+                <Image
+                  class="logro__img"
+                  src={logro.imagen}
+                  alt={logro.alt ?? ""}
+                  widths={[320, 640]}
+                  sizes="(min-width: 56rem) 20rem, 90vw"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </a>
             )}
           </li>
         );
       })}
     </ol>
   </div>
+  <dialog class="zoom" data-zoom-dialog aria-label={t.enlarge}>
+    <form method="dialog">
+      <button class="zoom__close" aria-label={t.close}>
+        ×
+      </button>
+    </form>
+    <img class="zoom__img" alt="" />
+  </dialog>
 </section>
+
+<script>
+  import "../../scripts/lightbox";
+</script>
 
 <style>
   .logros {
@@ -112,6 +150,74 @@ const en = locale === "en";
     margin-top: var(--space-2);
     font-family: var(--font-mono);
     font-size: var(--step--1);
+  }
+
+  .logro__detalle a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .logro__zoom {
+    display: block;
+    width: fit-content;
+    border-radius: var(--r-media);
+    cursor: zoom-in;
+    transition: transform 200ms var(--ease);
+  }
+
+  .logro__zoom:hover {
+    transform: scale(1.02);
+  }
+
+  .zoom {
+    max-width: min(92vw, 70rem);
+    max-height: 92vh;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-card);
+    background: transparent;
+    overflow: visible;
+  }
+
+  .zoom::backdrop {
+    background: rgb(5 8 15 / 0.82);
+  }
+
+  .zoom__img {
+    display: block;
+    max-width: min(92vw, 70rem);
+    max-height: 88vh;
+    width: auto;
+    height: auto;
+    border-radius: var(--r-media);
+    background: #fff;
+    box-shadow: 0 20px 60px rgb(0 0 0 / 0.5);
+  }
+
+  .zoom__close {
+    position: absolute;
+    top: -0.75rem;
+    right: -0.75rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: var(--shadow-card);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .logro__zoom {
+      transition: none;
+    }
+
+    .logro__zoom:hover {
+      transform: none;
+    }
   }
 
   .logro__img {

@@ -82,20 +82,43 @@ export async function mountEsp32(
 
   let visible = false;
   let raf = 0;
+  // Al soltarla, la inclinación vuelve despacio a la de fábrica (POLAR) mientras sigue girando sola.
+  let returning = false;
+  const spherical = new THREE.Spherical();
+  const volverInclinacion = (): void => {
+    spherical.setFromVector3(camera.position);
+    const delta = POLAR - spherical.phi;
+    if (Math.abs(delta) < 0.002) {
+      spherical.phi = POLAR;
+      returning = false;
+    } else {
+      spherical.phi += delta * 0.025;
+    }
+    camera.position.setFromSpherical(spherical);
+    camera.lookAt(0, 0, 0);
+  };
   const frame = (): void => {
     raf = 0;
     if (!visible || document.hidden) return;
+    if (returning) volverInclinacion();
     controls.update();
     renderer.render(scene, camera);
     // Con reduced motion no hay loop: se redibuja solo al rotar a mano o al cambiar de tamaño.
-    if (controls.autoRotate) request();
+    if (controls.autoRotate || returning) request();
   };
   function request(): void {
     if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
   }
 
   controls.addEventListener("start", () => {
-    controls.autoRotate = false; // en cuanto la tocan, deja de girar sola
+    controls.autoRotate = false; // mientras la arrastran, la mueve solo la mano
+    returning = false;
+  });
+  controls.addEventListener("end", () => {
+    if (!mode.autoRotate) return; // reduced motion: queda donde la dejaron
+    controls.autoRotate = true;
+    returning = true;
+    request();
   });
   controls.addEventListener("change", request);
 

@@ -16,4 +16,22 @@ if (menu) {
   });
 }
 
+// Barra: «suelta» arriba de todo; apenas se baja se forma la burbuja (data-scrolled).
+const wrap = document.querySelector<HTMLElement>("[data-nav-wrap]");
+if (wrap) {
+  let frame = 0;
+  const sync = (): void => {
+    frame = 0;
+    wrap.toggleAttribute("data-scrolled", window.scrollY > 8);
+  };
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!frame) frame = requestAnimationFrame(sync);
+    },
+    { passive: true },
+  );
+  sync();
+}
+
 export {};

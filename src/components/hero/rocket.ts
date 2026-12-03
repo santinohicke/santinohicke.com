@@ -197,7 +197,9 @@ export class Flight {
 
   /**
    * Aterrizaje virtual del vuelo asistido: el cohete queda posado en la plataforma virtual, derecho y
-   * sin velocidad ni empuje. Solo cambia lo que se muestra; el simulador no se toca.
+   * sin velocidad ni empuje. Solo cambia lo que se muestra; el simulador no se toca. El último cuadro se
+   * interpola desde la posición real del tick anterior (sin salto): la corrección es de pocos centímetros
+   * porque el toque se detecta apenas las patas llegan al suelo.
    */
   settle(): void {
     const next = Float64Array.from(this.cur);
@@ -220,7 +222,7 @@ export class Flight {
     next[this.rt.telemetryIndex.y] =
       this.value(this.cur, "y") + (rest - this.value(this.cur, "clearance"));
     next[this.rt.telemetryIndex.clearance] = rest;
-    this.prev = next;
+    this.prev = this.cur;
     this.cur = next;
   }
 

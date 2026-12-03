@@ -256,15 +256,18 @@ export class Letters {
     l.body.setAwake(true);
   }
 
-  /** Aplica un paso de empuje del escape a las letras que alcanza. Una sola vía: nada vuelve al cohete. */
-  applyPush(pushAt: PushAt): void {
+  /**
+   * Aplica un paso de empuje del escape a las letras que alcanza. Una sola vía: nada vuelve al cohete.
+   * Con `canWake` en false, el escape solo empuja letras ya sueltas: no despierta a las que están en su lugar.
+   */
+  applyPush(pushAt: PushAt, canWake = true): void {
     for (const l of this.letters) {
       if (l.state === "held" || l.state === "returning") continue;
       const c = this.placement(l);
       const push = pushAt(c.x, c.y);
       if (!push) continue;
       if (l.state === "home") {
-        if (push.magnitude < WAKE_DELTA_V) continue;
+        if (!canWake || push.magnitude < WAKE_DELTA_V) continue;
         this.wakeLetter(l);
       }
       // Δv (m/s, pantalla) → impulso (masa × Δv, mundo con y hacia arriba).
