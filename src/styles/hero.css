@@ -1,4 +1,4 @@
-/* Portada. Usa los tokens de E · Cobalto (tokens.css): el nombre en Space Grotesk, la telemetría en IBM Plex Mono.
+/* Portada. Usa los tokens de E · Cobalto (tokens.css): el nombre en Space Grotesk, las etiquetas en IBM Plex Mono.
    El fondo es transparente para que se vea la grilla del sitio; el cohete toma sus colores de acá (ver stage.ts). */
 .hero {
   --hero-ink: var(--ink);
@@ -14,7 +14,7 @@
   position: relative;
   box-sizing: border-box;
   /* Menos espacio negro (iteración 3): la portada es baja y el cohete arranca ya a la vista, cerca de la
-     plataforma. El mínimo deja siempre lugar al nombre en dos líneas y al panel de telemetría sin pisarse. */
+     plataforma. El mínimo deja siempre lugar al nombre en dos líneas sin pisarse. */
   height: clamp(24rem, 50svh, 34rem);
   min-height: calc(var(--hero-name-size) * 2 + 8rem);
   overflow: hidden;
@@ -145,52 +145,6 @@
   pointer-events: none;
 }
 
-/* El panel de telemetría solo tiene sentido con la portada viva (sin JS, con error o con reduced motion sería «—»). */
-.hero:not([data-hero-state^="live"]) .hero__panel {
-  display: none;
-}
-
-.hero__panel {
-  position: absolute;
-  top: 1.25rem;
-  left: 4vw;
-  box-sizing: border-box;
-  width: 15rem;
-  padding: 0.75rem 0.9rem;
-  border: 1px solid var(--hero-line);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
-  font-family: var(--hero-mono);
-  font-size: 0.75rem;
-  line-height: 1.5;
-  pointer-events: none;
-}
-
-.hero__readout {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.35rem 0.75rem;
-  margin: 0;
-}
-
-.hero__readout div {
-  display: grid;
-  gap: 0;
-}
-
-.hero__readout dt {
-  color: var(--hero-muted);
-  font-size: 0.625rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.hero__readout dd {
-  margin: 0;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
 .hero__controls {
   position: absolute;
   top: 1.25rem;
@@ -262,9 +216,8 @@
   pointer-events: none;
 }
 
-/* Debajo de 1200 px la pastilla del nav (centrada, arriba) llega hasta el panel y los controles: bajan. */
+/* Debajo de 1200 px la pastilla del nav (centrada, arriba) llega hasta los controles: bajan. */
 @media (max-width: 1199px) {
-  .hero__panel,
   .hero__controls {
     top: 5rem;
   }
@@ -274,11 +227,6 @@
   /* En el celu el nombre ocupa casi todo el ancho: la plataforma y el póster pasan al borde derecho. */
   .hero {
     --pad-x: 86%;
-  }
-
-  .hero__panel {
-    width: 11.5rem;
-    left: 1rem;
   }
 
   .hero__controls {

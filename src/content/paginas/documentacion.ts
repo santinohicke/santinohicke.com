@@ -58,7 +58,7 @@ const ES: DocumentacionContent = {
         },
         {
           label: "Tipografía autohospedada",
-          text: "Space Grotesk 700 para títulos, Inter para cuerpo e IBM Plex Mono para telemetría y etiquetas técnicas.",
+          text: "Space Grotesk 700 para títulos, Inter para cuerpo e IBM Plex Mono para etiquetas técnicas.",
         },
         {
           label: "Verificación automática",
@@ -154,7 +154,7 @@ const EN: DocumentacionContent = {
         },
         {
           label: "Self-hosted typography",
-          text: "Space Grotesk 700 for headings, Inter for body copy, and IBM Plex Mono for telemetry and technical labels.",
+          text: "Space Grotesk 700 for headings, Inter for body copy, and IBM Plex Mono for technical labels.",
         },
         {
           label: "Automated checks",

@@ -27,7 +27,6 @@ import { FpsMeter } from "./fps";
 import { Letters } from "./letters";
 import { drawRocket, fitCanvas, poseAt, type Nozzle, type Palette, type Pose } from "./render";
 import { Flight, loadIcarus, randomSeed, startAutopilotFlight } from "./rocket";
-import { TelemetryPanel } from "./telemetry";
 
 const PHYSICS_MS = STEP * 1000;
 const MAX_STEPS = 5;
@@ -54,7 +53,6 @@ interface Refs {
   pad: HTMLElement;
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
-  panel: HTMLElement;
   reorder: HTMLButtonElement;
   dock: HTMLElement;
   control: HTMLButtonElement;
@@ -74,7 +72,6 @@ function refs(root: HTMLElement): Refs {
     pad: q("[data-pad]"),
     canvas,
     ctx,
-    panel: q("[data-panel]"),
     reorder: q<HTMLButtonElement>("[data-reorder]"),
     dock: q("[data-dock]"),
     control: q<HTMLButtonElement>("[data-control]"),
@@ -182,7 +179,7 @@ export async function mountPoster(root: HTMLElement): Promise<HeroHandle> {
 
 type Pilot = "autopilot" | "assisted";
 
-/** Portada viva: letras con física, cohete con autopilot, telemetría y control manual (solo desktop). */
+/** Portada viva: letras con física, cohete con autopilot y control manual (solo desktop). */
 export async function mountHero(
   root: HTMLElement,
   mode: Exclude<HeroMode, "static">,
@@ -191,7 +188,14 @@ export async function mountHero(
   const [planck, rt] = await Promise.all([import("planck"), loadIcarus()]);
   await fontsReady(r.heading);
 
-  const panel = new TelemetryPanel(r.panel);
+  // Altura publicada en `data-alt` (~15 Hz) para tests y depuración; no hay panel visible.
+  let altMs = Number.NEGATIVE_INFINITY;
+  const publishAlt = (now: number): void => {
+    if (now - altMs < 1000 / 15) return;
+    altMs = now;
+    const alt = Math.max(0, flight.altitude).toFixed(1);
+    if (root.dataset["alt"] !== alt) root.dataset["alt"] = alt;
+  };
   const fps = FpsMeter.fromLocation(root);
   const keys = new KeyIntent();
 
@@ -288,7 +292,7 @@ export async function mountHero(
     rocketAcc = 0;
     episode += 1;
     bodyAt = null;
-    panel.reset();
+    altMs = Number.NEGATIVE_INFINITY;
     publish();
   };
 
@@ -358,7 +362,7 @@ export async function mountHero(
     rocketAcc = 0;
     fallS = 0;
     episode += 1;
-    panel.reset();
+    altMs = Number.NEGATIVE_INFINITY;
     publish();
   };
 
@@ -487,7 +491,7 @@ export async function mountHero(
     }
     letters.render();
 
-    panel.update(now, flight);
+    publishAlt(now);
     fps?.frame(now);
     rafId = requestAnimationFrame(frameLoop);
   };

@@ -199,7 +199,7 @@ test.describe("home con JS", () => {
     await page.waitForTimeout(9_000);
     await expect(hero).toHaveAttribute("data-rocket", "posado");
     await expect(hero).toHaveAttribute("data-episode", "1");
-    await expect(page.locator('[data-t="alt"]')).toHaveText("0.0 m");
+    await expect(page.locator("[data-hero]")).toHaveAttribute("data-alt", "0.0");
   });
 
   test("control manual: W despega, soltar baja solo, «Soltar» aterriza y se puede despegar de nuevo", async ({
@@ -210,7 +210,7 @@ test.describe("home con JS", () => {
     await waitLive(page);
     const hero = page.locator("[data-hero]");
     const altitude = async (): Promise<number> =>
-      Number.parseFloat((await page.locator('[data-t="alt"]').textContent()) ?? "0");
+      Number.parseFloat((await page.locator("[data-hero]").getAttribute("data-alt")) ?? "0");
     await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: LAND_MS * 2 });
 
     // Con teclado: foco, Enter; «Soltar» ocupa su lugar.
@@ -232,7 +232,7 @@ test.describe("home con JS", () => {
     await page.keyboard.up("KeyW");
     // Al soltar W baja solo y aterriza: el tramo final es controlado (no estalla el episodio).
     await expect(hero).toHaveAttribute("data-rocket", "posado", { timeout: 60_000 });
-    await expect(page.locator('[data-t="alt"]')).toHaveText("0.0 m");
+    await expect(page.locator("[data-hero]")).toHaveAttribute("data-alt", "0.0");
     await expect(hero).toHaveAttribute("data-control", "manual");
 
     // Segundo despegue (episodio nuevo) y «Soltar» en el aire: vuelve solo a la plataforma.
@@ -395,7 +395,7 @@ test.describe("home con JS", () => {
     // Las patas llegan al piso (borde inferior de la portada), no a la superficie de la plataforma.
     expect(lowest).toBeGreaterThan(padTop + 6);
     expect(lowest).toBeGreaterThanOrEqual(heroBox.height - 3);
-    await expect(page.locator('[data-t="alt"]')).toHaveText("0.0 m");
+    await expect(page.locator("[data-hero]")).toHaveAttribute("data-alt", "0.0");
   });
 
   test("una letra sobre la plataforma la despeja el cohete al aterrizar", async ({ page }) => {

@@ -17,7 +17,7 @@ Escala: sitio estático de una persona, sin backend, sin login y sin datos de us
 
 ## Qué tiene que poder hacer
 - Mostrar en 30 segundos quién es, qué hizo y cómo contactarlo. [usuario]
-- Portada interactiva: nombre gigante con letras físicas y el cohete de Icarus (física real en Rust/WASM) aterrizando, con telemetría en vivo. [usuario]
+- Portada interactiva: nombre gigante con letras físicas y el cohete de Icarus (física real en Rust/WASM) aterrizando. [usuario] Sin panel de telemetría (pedido de Santino, 2026-12-02). [usuario]
 - 6 proyectos en tarjetas iguales de a dos, cada uno con su página. Orden: UCA MCP · Icarus / Tex AI · AlertAR (en equipo) / Homelab · Novate (en equipo, EdUCA). Datos de cada uno en brief §6. [usuario]
 - Logros: 2.º puesto en Argentina en la Dev3pack Global Hackathon 2026 (Novate), asistencia al taller de SDD/IDD en la UCA (nov. 2026, como participante) y Cambridge C1 Advanced (brief §7). [usuario]
 - Sección de contacto con un **ESP32 negro en 3D que se puede rotar** (DevKitC armado con modelos reales de KiCad, reusando el de la presentación de AlertAR, en negro) junto a los links de contacto. [usuario, 2026-12-01: reemplaza la placa PCB del brief §8]
