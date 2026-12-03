@@ -48,7 +48,7 @@ MVD (Minimum Viable Data) = los datos mínimos que el proyecto necesita para fun
 - Faltan (los provee Santino, brief §15): capturas 16:10 y loops, CV vigente es/en, su parte en AlertAR, fecha exacta del taller, si va el promedio y la foto. Mientras falten, el dato no se publica o va un placeholder. [usuario; insumo faltante, no bloquea el arranque]
 
 ### MVP
-- Qué incluye: la portada interactiva (letras con física + cohete de Icarus + telemetría, con todos sus fallbacks) **y** la base de contenido: Astro estático con los 6 proyectos y sus páginas, logros, intro, i18n, tema claro/oscuro, SEO/GEO/AEO completo footer simple con los links de contacto, y deploy a `santinohicke.pages.dev`. [usuario]
+- Qué incluye: la portada interactiva (letras con física + cohete de Icarus, con todos sus fallbacks) **y** la base de contenido: Astro estático con los 6 proyectos y sus páginas, logros, intro, i18n, tema claro/oscuro, SEO/GEO/AEO completo footer simple con los links de contacto, y deploy a `santinohicke.pages.dev`. [usuario]
 - Cómo se lanza: la base se deploya temprano a `santinohicke.pages.dev` con `noindex`, para probar deploy, SEO y Lighthouse en vivo. Se indexa (se saca el `noindex` y se envía a Search Console) recién cuando el hero está integrado. [propuesta aceptada]
 - Éxito: el prototipo del hero cumple los fps de arriba y Santino lo aprueba; sitio indexado en Google Search Console; JSON-LD válido; Lighthouse móvil ≥ 95. [usuario]
 
