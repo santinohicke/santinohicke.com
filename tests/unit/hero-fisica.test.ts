@@ -114,3 +114,27 @@ describe("cuerpo cinemático del cohete (planck)", () => {
     expect(rocket.overlapping([near, far])).toEqual([near]);
   });
 });
+
+describe("mundo de la portada (planck)", () => {
+  it("una letra tirada al máximo hacia arriba no pasa por encima de las paredes", () => {
+    const world = createStageWorld(planck, WIDTH, HEIGHT, PAD);
+    // ~30 m/s es MAX_THROW de letters.ts: sube ~6000 px, mucho más que la portada.
+    const throws: [number, number, number][] = [
+      [600, 2, 30],
+      [600, 6, 29],
+      [300, -4, 30],
+    ];
+    const letters = throws.map(([x, vx, vy]) => {
+      const b = letterAt(world, x, 200);
+      b.setLinearVelocity(new planck.Vec2(vx, vy));
+      return b;
+    });
+    for (let i = 0; i < 60 * 25; i += 1) world.step(STEP, 8, 3);
+    for (const b of letters) {
+      expect(screenX(b)).toBeGreaterThan(0);
+      expect(screenX(b)).toBeLessThan(WIDTH);
+      expect(screenY(b)).toBeGreaterThan(0);
+      expect(screenY(b)).toBeLessThan(HEIGHT);
+    }
+  });
+});

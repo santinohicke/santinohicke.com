@@ -35,6 +35,8 @@ interface Letter {
   sy: Spring;
   sa: Spring;
   lastCss: string;
+  /** Transform del span en su lugar. */
+  homeCss: string;
 }
 
 /** Cambio de velocidad (m/s, ejes de pantalla) que el escape le da a un punto; null si no lo alcanza. */
@@ -123,7 +125,8 @@ export class Letters {
       el.style.transformOrigin = `${pivotX}px ${pivotY}px`;
       const homeX = boxLeft + pivotX;
       const homeY = boxTop + pivotY;
-      el.style.transform = `translate3d(${boxLeft}px, ${boxTop}px, 0)`;
+      const homeCss = `translate3d(${boxLeft}px, ${boxTop}px, 0)`;
+      el.style.transform = homeCss;
 
       const halfW = (r.width / 2) * 0.96;
       const halfH = capHeight / 2;
@@ -152,7 +155,8 @@ export class Letters {
         sx: { x: homeX, v: 0 },
         sy: { x: homeY, v: 0 },
         sa: { x: 0, v: 0 },
-        lastCss: el.style.transform,
+        lastCss: homeCss,
+        homeCss,
       });
       frag.append(el);
     }
@@ -360,7 +364,15 @@ export class Letters {
   /** Escribe los transforms de las letras que se mueven (un solo bloque, sin lecturas de layout). */
   render(): void {
     for (const l of this.letters) {
-      if (l.state === "home") continue;
+      if (l.state === "home") {
+        // Al terminar de volver, el cuerpo salta a su lugar (setTransform): el span tiene que seguirlo,
+        // aunque en el último frame lo hayamos dibujado lejos (una letra que venía de muy lejos).
+        if (l.lastCss !== l.homeCss) {
+          l.el.style.transform = l.homeCss;
+          l.lastCss = l.homeCss;
+        }
+        continue;
+      }
       const p = this.placement(l);
       const css = `translate3d(${(p.x - l.pivotX).toFixed(2)}px, ${(p.y - l.pivotY).toFixed(2)}px, 0) rotate(${p.angle.toFixed(4)}rad)`;
       if (css !== l.lastCss) {

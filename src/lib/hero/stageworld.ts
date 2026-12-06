@@ -12,6 +12,8 @@ export const GRAVITY = 7;
 export const STEP = 1 / 60;
 export const VELOCITY_ITERATIONS = 8;
 export const POSITION_ITERATIONS = 3;
+/** Media altura extra de las paredes (px): bastante más que lo que sube una letra lanzada al máximo. */
+const WALL_HALF_PX = 10000;
 
 export interface Rect {
   left: number;
@@ -45,9 +47,11 @@ export function createStageWorld(
       friction: 0.8,
     });
   };
+  // Paredes muy altas: una letra tirada a la velocidad máxima sube ~65 m (6500 px) y no debe pasar por
+  // encima de una pared y caer afuera, donde no hay piso.
   slab(width / 2, height + 100, width, 100);
-  slab(-100, height / 2, 100, height * 3);
-  slab(width + 100, height / 2, 100, height * 3);
+  slab(-100, height / 2 - WALL_HALF_PX, 100, WALL_HALF_PX + height * 3);
+  slab(width + 100, height / 2 - WALL_HALF_PX, 100, WALL_HALF_PX + height * 3);
   slab(pad.left + pad.width / 2, pad.top + pad.height / 2, pad.width / 2, pad.height / 2);
   return world;
 }
