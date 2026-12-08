@@ -47,7 +47,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: |
           sleep 20
-          curl -sf https://santinohicke.pages.dev/ | grep -q "Santino Hickethier"
+          curl -sf https://santinohicke.com/ | grep -q "Santino Hickethier"
           for p in llms.txt robots.txt sitemap-index.xml; do
-            test "$(curl -s -o /dev/null -w '%{http_code}' https://santinohicke.pages.dev/$p)" = "200"
+            test "$(curl -s -o /dev/null -w '%{http_code}' https://santinohicke.com/$p)" = "200"
           done

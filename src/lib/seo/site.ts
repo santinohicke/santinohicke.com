@@ -1,8 +1,8 @@
 /**
  * Configuración de URL base y @id canónico para SEO/JSON-LD.
- * Por defecto apunta a `https://santinohicke.pages.dev` hasta que exista `santinohicke.com` (dudas.md #1).
+ * Por defecto apunta a `https://santinohicke.com` (dominio comprado el 2026-12-08; pages.dev redirige acá).
  */
-export const DEFAULT_SITE_URL = "https://santinohicke.pages.dev";
+export const DEFAULT_SITE_URL = "https://santinohicke.com";
 
 export function normalizeSiteUrl(raw: string): string {
   return raw.trim().replace(/\/+$/, "");

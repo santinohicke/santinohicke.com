@@ -3,7 +3,7 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
-const SITE = process.env["SITE_URL"]?.replace(/\/+$/, "") || "https://santinohicke.pages.dev";
+const SITE = process.env["SITE_URL"]?.replace(/\/+$/, "") || "https://santinohicke.com";
 
 const SLUGS = fs
   .readdirSync(path.join(ROOT, "src/content/proyectos"))

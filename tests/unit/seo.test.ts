@@ -28,14 +28,14 @@ import { LOGROS_FIXTURE, PROYECTOS_EN_FIXTURE, PROYECTOS_ES_FIXTURE } from "../f
 const ROOT = path.resolve(import.meta.dirname, "../..");
 
 describe("site URL y robotsMeta", () => {
-  it("usa https://santinohicke.pages.dev por defecto y respeta SITE_URL", () => {
+  it("usa https://santinohicke.com por defecto y respeta SITE_URL", () => {
     expect(resolveSiteUrl(undefined, {})).toBe(DEFAULT_SITE_URL);
-    expect(resolveSiteUrl(undefined, {})).toBe("https://santinohicke.pages.dev");
+    expect(resolveSiteUrl(undefined, {})).toBe("https://santinohicke.com");
     expect(resolveSiteUrl(undefined, { SITE_URL: "https://santinohicke.com/" })).toBe(
       "https://santinohicke.com",
     );
-    expect(personId("https://santinohicke.pages.dev/")).toBe(
-      "https://santinohicke.pages.dev/#person",
+    expect(personId("https://santinohicke.com/")).toBe(
+      "https://santinohicke.com/#person",
     );
   });
 
@@ -94,7 +94,7 @@ describe("meta, canonical, hreflang y OG", () => {
 
   it("genera canonical absoluto, hreflang es/en/x-default e imagen OG", () => {
     const meta = buildMeta({
-      siteUrl: "https://santinohicke.pages.dev",
+      siteUrl: "https://santinohicke.com",
       pathname: "/proyectos/icarus/",
       title: "Icarus · Santino Hickethier",
       description: "Simulador de aterrizaje de un cohete reutilizable en Rust y WebAssembly.",
@@ -102,20 +102,20 @@ describe("meta, canonical, hreflang y OG", () => {
       alternates: { es: "/proyectos/icarus/", en: "/en/projects/icarus/" },
     });
 
-    expect(meta.canonical).toBe("https://santinohicke.pages.dev/proyectos/icarus/");
+    expect(meta.canonical).toBe("https://santinohicke.com/proyectos/icarus/");
     expect(meta.robots).toBeUndefined();
     expect(meta.hreflangs).toEqual([
-      { hreflang: "es", href: "https://santinohicke.pages.dev/proyectos/icarus/" },
-      { hreflang: "en", href: "https://santinohicke.pages.dev/en/projects/icarus/" },
-      { hreflang: "x-default", href: "https://santinohicke.pages.dev/proyectos/icarus/" },
+      { hreflang: "es", href: "https://santinohicke.com/proyectos/icarus/" },
+      { hreflang: "en", href: "https://santinohicke.com/en/projects/icarus/" },
+      { hreflang: "x-default", href: "https://santinohicke.com/proyectos/icarus/" },
     ]);
-    expect(meta.og.image).toBe("https://santinohicke.pages.dev/og/proyectos/icarus.png");
+    expect(meta.og.image).toBe("https://santinohicke.com/og/proyectos/icarus.png");
     expect(meta.twitter.card).toBe("summary_large_image");
   });
 
   it("si una ruta en inglés cae en fallback español, canonicaliza al español y omite hreflang", () => {
     const meta = buildMeta({
-      siteUrl: "https://santinohicke.pages.dev",
+      siteUrl: "https://santinohicke.com",
       pathname: "/en/projects/beta/",
       title: "Beta ES · Santino Hickethier",
       description: "Descripción de prueba",
@@ -124,13 +124,13 @@ describe("meta, canonical, hreflang y OG", () => {
       esFallback: true,
     });
 
-    expect(meta.canonical).toBe("https://santinohicke.pages.dev/proyectos/beta/");
+    expect(meta.canonical).toBe("https://santinohicke.com/proyectos/beta/");
     expect(meta.hreflangs).toEqual([]);
   });
 
   it("si falta traducción al inglés, la página española solo declara es + x-default", () => {
     const meta = buildMeta({
-      siteUrl: "https://santinohicke.pages.dev",
+      siteUrl: "https://santinohicke.com",
       pathname: "/proyectos/beta/",
       title: "Beta ES · Santino Hickethier",
       description: "Descripción de prueba",
@@ -140,8 +140,8 @@ describe("meta, canonical, hreflang y OG", () => {
     });
 
     expect(meta.hreflangs).toEqual([
-      { hreflang: "es", href: "https://santinohicke.pages.dev/proyectos/beta/" },
-      { hreflang: "x-default", href: "https://santinohicke.pages.dev/proyectos/beta/" },
+      { hreflang: "es", href: "https://santinohicke.com/proyectos/beta/" },
+      { hreflang: "x-default", href: "https://santinohicke.com/proyectos/beta/" },
     ]);
   });
 
@@ -159,18 +159,18 @@ describe("meta, canonical, hreflang y OG", () => {
 describe("JSON-LD", () => {
   it("home emite ProfilePage + Person con @id basado en SITE_URL y sin URL vieja de LinkedIn", () => {
     const doc = buildHomeJsonLd({
-      siteUrl: "https://santinohicke.pages.dev",
+      siteUrl: "https://santinohicke.com",
       locale: "es",
       buildDate: "2026-12-02",
-      ogImageUrl: "https://santinohicke.pages.dev/og/home.png",
+      ogImageUrl: "https://santinohicke.com/og/home.png",
     });
 
     const graph = doc["@graph"] as unknown as Array<Record<string, unknown>>;
     expect(graph).toHaveLength(2);
     expect(graph[0]?.["@type"]).toBe("ProfilePage");
-    expect(graph[0]?.["mainEntity"]).toEqual({ "@id": "https://santinohicke.pages.dev/#person" });
+    expect(graph[0]?.["mainEntity"]).toEqual({ "@id": "https://santinohicke.com/#person" });
     expect(graph[1]?.["@type"]).toBe("Person");
-    expect(graph[1]?.["@id"]).toBe("https://santinohicke.pages.dev/#person");
+    expect(graph[1]?.["@id"]).toBe("https://santinohicke.com/#person");
     expect(graph[1]?.["sameAs"]).toContain("https://www.linkedin.com/in/santinohicke");
     expect(JSON.stringify(doc)).not.toContain("santino-hickethier-225589216");
   });
@@ -178,17 +178,17 @@ describe("JSON-LD", () => {
   it("proyecto emite el tipo de schema del .md + BreadcrumbList", () => {
     const [alfa] = resolveProyectos(PROYECTOS_ES_FIXTURE, PROYECTOS_EN_FIXTURE, "es");
     const doc = buildProjectJsonLd({
-      siteUrl: "https://santinohicke.pages.dev",
+      siteUrl: "https://santinohicke.com",
       locale: "es",
       proyecto: alfa!,
       pagePath: "/proyectos/alfa/",
-      ogImageUrl: "https://santinohicke.pages.dev/og/proyectos/alfa.png",
+      ogImageUrl: "https://santinohicke.com/og/proyectos/alfa.png",
     });
 
     const graph = doc["@graph"] as unknown as Array<Record<string, unknown>>;
     expect(graph).toHaveLength(2);
     expect(graph[0]?.["@type"]).toBe("WebApplication");
-    expect(graph[0]?.["author"]).toEqual({ "@id": "https://santinohicke.pages.dev/#person" });
+    expect(graph[0]?.["author"]).toEqual({ "@id": "https://santinohicke.com/#person" });
     expect(graph[1]?.["@type"]).toBe("BreadcrumbList");
   });
 
@@ -215,18 +215,18 @@ describe("llms.txt, llms-full.txt y markdown por proyecto", () => {
   it("incluye proyectos, logros, ahora, contacto, redes y enlaces a .md", () => {
     const txt = buildLlmsTxt({
       locale: "es",
-      siteUrl: "https://santinohicke.pages.dev",
+      siteUrl: "https://santinohicke.com",
       proyectos,
       logros,
       ahora,
     });
     expect(txt).toContain("# Santino Hickethier");
-    expect(txt).toContain("https://santinohicke.pages.dev/proyectos/alfa/");
-    expect(txt).toContain("https://santinohicke.pages.dev/proyectos/beta.md");
+    expect(txt).toContain("https://santinohicke.com/proyectos/alfa/");
+    expect(txt).toContain("https://santinohicke.com/proyectos/beta.md");
     expect(txt).toContain("santinohick@gmail.com");
 
     const full = buildLlmsFullTxt({
-      siteUrl: "https://santinohicke.pages.dev",
+      siteUrl: "https://santinohicke.com",
       proyectos,
       logros,
       ahora,
@@ -236,7 +236,7 @@ describe("llms.txt, llms-full.txt y markdown por proyecto", () => {
 
     const md = proyectoToMarkdown({
       proyecto: proyectos[0]!,
-      siteUrl: "https://santinohicke.pages.dev",
+      siteUrl: "https://santinohicke.com",
     });
     expect(md).toContain("# Alfa ES");
     expect(md).toContain("https://github.com/santinohicke/alfa");
@@ -247,35 +247,35 @@ describe("sitemap helpers", () => {
   const fallbacks = new Set(["beta"]);
 
   it("excluye /404/ y proyectos en fallback inglés", () => {
-    expect(shouldIncludeInSitemap("https://santinohicke.pages.dev/404/", fallbacks)).toBe(false);
+    expect(shouldIncludeInSitemap("https://santinohicke.com/404/", fallbacks)).toBe(false);
     expect(
-      shouldIncludeInSitemap("https://santinohicke.pages.dev/en/projects/beta/", fallbacks),
+      shouldIncludeInSitemap("https://santinohicke.com/en/projects/beta/", fallbacks),
     ).toBe(false);
     expect(
-      shouldIncludeInSitemap("https://santinohicke.pages.dev/en/projects/alfa/", fallbacks),
+      shouldIncludeInSitemap("https://santinohicke.com/en/projects/alfa/", fallbacks),
     ).toBe(true);
   });
 
   it("empareja /proyectos/<slug>/ con /en/projects/<slug>/ y las rutas de T3", () => {
     expect(
-      sitemapLinksForPath("/proyectos/icarus/", "https://santinohicke.pages.dev", fallbacks),
+      sitemapLinksForPath("/proyectos/icarus/", "https://santinohicke.com", fallbacks),
     ).toEqual([
-      { lang: "es", url: "https://santinohicke.pages.dev/proyectos/icarus/" },
-      { lang: "en", url: "https://santinohicke.pages.dev/en/projects/icarus/" },
-      { lang: "x-default", url: "https://santinohicke.pages.dev/proyectos/icarus/" },
+      { lang: "es", url: "https://santinohicke.com/proyectos/icarus/" },
+      { lang: "en", url: "https://santinohicke.com/en/projects/icarus/" },
+      { lang: "x-default", url: "https://santinohicke.com/proyectos/icarus/" },
     ]);
 
     expect(
-      sitemapLinksForPath("/proyectos/beta/", "https://santinohicke.pages.dev", fallbacks),
+      sitemapLinksForPath("/proyectos/beta/", "https://santinohicke.com", fallbacks),
     ).toEqual([
-      { lang: "es", url: "https://santinohicke.pages.dev/proyectos/beta/" },
-      { lang: "x-default", url: "https://santinohicke.pages.dev/proyectos/beta/" },
+      { lang: "es", url: "https://santinohicke.com/proyectos/beta/" },
+      { lang: "x-default", url: "https://santinohicke.com/proyectos/beta/" },
     ]);
 
-    expect(sitemapLinksForPath("/sobre-mi/", "https://santinohicke.pages.dev", fallbacks)).toEqual([
-      { lang: "es", url: "https://santinohicke.pages.dev/sobre-mi/" },
-      { lang: "en", url: "https://santinohicke.pages.dev/en/about/" },
-      { lang: "x-default", url: "https://santinohicke.pages.dev/sobre-mi/" },
+    expect(sitemapLinksForPath("/sobre-mi/", "https://santinohicke.com", fallbacks)).toEqual([
+      { lang: "es", url: "https://santinohicke.com/sobre-mi/" },
+      { lang: "en", url: "https://santinohicke.com/en/about/" },
+      { lang: "x-default", url: "https://santinohicke.com/sobre-mi/" },
     ]);
   });
 });
@@ -287,7 +287,7 @@ describe("OG image renderer", () => {
       title: "Santino Hickethier",
       subtitle: "Estudiante de Ingeniería Informática en la UCA.",
       tags: ["Rust", "MCP", "IA"],
-      siteHost: "santinohicke.pages.dev",
+      siteHost: "santinohicke.com",
     });
     const homeMeta = await sharp(homePng).metadata();
     expect(homeMeta.format).toBe("png");
@@ -299,7 +299,7 @@ describe("OG image renderer", () => {
       title: "Icarus",
       subtitle: "Simulador de aterrizaje de un cohete reutilizable en Rust.",
       tags: ["Rust", "WebAssembly"],
-      siteHost: "santinohicke.pages.dev",
+      siteHost: "santinohicke.com",
       coverPath: path.join(ROOT, "src/assets/proyectos/icarus/cover.jpg"),
     });
     const projMeta = await sharp(projPng).metadata();
@@ -310,13 +310,13 @@ describe("OG image renderer", () => {
 });
 
 describe("archivos públicos de Cloudflare y CV", () => {
-  it("robots.txt permite crawlers de IA y apunta al sitemap de pages.dev", () => {
+  it("robots.txt permite crawlers de IA y apunta al sitemap del .com", () => {
     const robots = fs.readFileSync(path.join(ROOT, "public/robots.txt"), "utf8");
     expect(robots).toContain("User-agent: OAI-SearchBot");
     expect(robots).toContain("User-agent: GPTBot");
     expect(robots).toContain("User-agent: ClaudeBot");
     expect(robots).toContain("User-agent: PerplexityBot");
-    expect(robots).toContain("Sitemap: https://santinohicke.pages.dev/sitemap-index.xml");
+    expect(robots).toContain("Sitemap: https://santinohicke.com/sitemap-index.xml");
   });
 
   it("_headers incluye caché immutable, wasm, nosniff, Referrer-Policy, CSP con hash del HEAD_SCRIPT y sin noindex", () => {

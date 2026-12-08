@@ -6,7 +6,7 @@ import { defineConfig } from "astro/config";
 import { createSitemapOptions } from "./src/lib/seo/sitemap";
 import { resolveSiteUrl } from "./src/lib/seo/site";
 
-// Sitio 100% estático (stack.md). SITE_URL se define por entorno (por defecto pages.dev hasta tener el .com).
+// Sitio 100% estático (stack.md). SITE_URL se define por entorno (por defecto https://santinohicke.com).
 // Formato `directory` (ruta/index.html) con barra final en todas las rutas de página: Cloudflare Pages sirve `/en/` y
 // `/proyectos/icarus/` sin ambigüedad (con `format: "file"` `/en/` saldría de `en.html`). Ver T1-notas.md.
 const SITE_URL = resolveSiteUrl(undefined, process.env);
