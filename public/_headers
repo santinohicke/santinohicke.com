@@ -13,6 +13,26 @@
 /proyectos/*.md
   Content-Type: text/markdown; charset=utf-8
 
+# Las copias en Markdown para agentes apuntan a su página HTML como canónica (evita contenido duplicado).
+/proyectos/uca-mcp.md
+  Link: <https://santinohicke.com/proyectos/uca-mcp/>; rel="canonical"
+
+/proyectos/icarus.md
+  Link: <https://santinohicke.com/proyectos/icarus/>; rel="canonical"
+
+/proyectos/tex-ai.md
+  Link: <https://santinohicke.com/proyectos/tex-ai/>; rel="canonical"
+
+/proyectos/alertar.md
+  Link: <https://santinohicke.com/proyectos/alertar/>; rel="canonical"
+
+/proyectos/homelab.md
+  Link: <https://santinohicke.com/proyectos/homelab/>; rel="canonical"
+
+/proyectos/novate.md
+  Link: <https://santinohicke.com/proyectos/novate/>; rel="canonical"
+
+
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

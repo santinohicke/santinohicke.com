@@ -32,3 +32,9 @@ Evaluation of the `pid` autopilot (`results/pid.md`, 500 episodes per scenario o
 - **`realistic` battery with failures:** 94.8% with thrust loss (`thrust_loss`), 64.2% with strong gusts (`strong_gusts`), 18.0% with a stuck gimbal (`gimbal_stuck`) and 15.0% out of distribution (`out_of_distribution`).
 - **Inference speed:** 0.7 µs on average per decision in native (single thread).
 - **Numerical correctness:** fourth-order convergence verified and agreement with analytical solutions down to `1e-9`.
+
+## FAQ
+
+### How do you share the same Rust physics between Python training and the browser?
+
+Icarus, Santino Hickethier's reusable-rocket landing simulator, writes the physics once in Rust (`icarus-core`) and compiles it to Python with PyO3 (`icarus-py`) and to WebAssembly (`icarus-wasm`, ~125 KB). To keep both builds bit-identical on `x86_64`, `arm64` and `wasm32`, transcendental functions go through a version-pinned `libm`, the step is fixed at 60 Hz, the RNG is `xoshiro256++` and CI checks against golden trajectories. You can play it at [icarus-ai.pages.dev](https://icarus-ai.pages.dev) and the code is on [GitHub](https://github.com/santinohicke/icarus).

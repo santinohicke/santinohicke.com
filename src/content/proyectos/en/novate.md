@@ -32,3 +32,9 @@ Built with the EdUCA team for the Dev3pack Global Hackathon 2026 on Solana devne
 
 - **2nd place in Argentina** at the Dev3pack Global Hackathon 2026 (team EdUCA) and entry into the Dev3pack accelerator.
 - **65 Rust tests** with LiteSVM (`anchor/programs/novate/tests/`) covering invariants, time jumps, forced buy-out, reversion and security regression, plus a review documented in `SECURITY.md` (no external audit).
+
+## FAQ
+
+### How can you hand a side project to someone else and split the revenue on-chain?
+
+Novate, team EdUCA's project (with Santino Hickethier) for the Dev3pack Global Hackathon 2026, does it with an on-chain agreement on Solana: the dev publishes the revenue split, the per-period goal and the buyout formula; every USDC sale is split in the same transaction between the platform (3%), the dev and the operator, and the program never holds funds. If the operator hits the goal streak they can buy the product (buyout); if sales stop, the license goes back to the dev. It runs on Solana devnet with test USDC; the demo is at [novate.pages.dev](https://novate.pages.dev).

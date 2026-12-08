@@ -7,6 +7,8 @@ export interface SitemapConfigInput {
   siteUrl: string;
   /** Slugs de proyectos que no tienen traducción al inglés (se excluye `/en/projects/<slug>/`). */
   fallbackProjectSlugs?: ReadonlySet<string>;
+  /** Fecha real de última modificación (YYYY-MM-DD) para una ruta; si devuelve undefined no se emite `lastmod`. */
+  lastmodForPath?: (pathname: string) => string | undefined;
 }
 
 function normalizePath(pathname: string): string {
@@ -92,7 +94,8 @@ export function createSitemapOptions(input: SitemapConfigInput) {
     serialize: (item: SitemapItem): SitemapItem => {
       const pathname = new URL(item.url).pathname;
       const links = sitemapLinksForPath(pathname, site, fallbacks);
-      return links ? { ...item, links } : item;
+      const lastmod = input.lastmodForPath?.(normalizePath(pathname));
+      return { ...item, ...(links ? { links } : {}), ...(lastmod ? { lastmod } : {}) };
     },
   };
 }

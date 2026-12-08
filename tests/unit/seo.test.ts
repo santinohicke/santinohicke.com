@@ -34,9 +34,7 @@ describe("site URL y robotsMeta", () => {
     expect(resolveSiteUrl(undefined, { SITE_URL: "https://santinohicke.com/" })).toBe(
       "https://santinohicke.com",
     );
-    expect(personId("https://santinohicke.com/")).toBe(
-      "https://santinohicke.com/#person",
-    );
+    expect(personId("https://santinohicke.com/")).toBe("https://santinohicke.com/#person");
   });
 
   it("es indexable por defecto (sin noindex) y emite noindex solo si PUBLIC_INDEXAR=false o forceNoindex", () => {
@@ -166,13 +164,17 @@ describe("JSON-LD", () => {
     });
 
     const graph = doc["@graph"] as unknown as Array<Record<string, unknown>>;
-    expect(graph).toHaveLength(2);
+    expect(graph).toHaveLength(3);
     expect(graph[0]?.["@type"]).toBe("ProfilePage");
     expect(graph[0]?.["mainEntity"]).toEqual({ "@id": "https://santinohicke.com/#person" });
     expect(graph[1]?.["@type"]).toBe("Person");
     expect(graph[1]?.["@id"]).toBe("https://santinohicke.com/#person");
     expect(graph[1]?.["sameAs"]).toContain("https://www.linkedin.com/in/santinohicke");
     expect(JSON.stringify(doc)).not.toContain("santino-hickethier-225589216");
+    expect(graph[0]?.["isPartOf"]).toEqual({ "@id": "https://santinohicke.com/#website" });
+    expect(graph[2]?.["@type"]).toBe("WebSite");
+    expect(graph[2]?.["name"]).toBe("Santino Hickethier");
+    expect(graph[2]?.["alternateName"]).toBe("santinohicke");
   });
 
   it("proyecto emite el tipo de schema del .md + BreadcrumbList", () => {
@@ -248,12 +250,12 @@ describe("sitemap helpers", () => {
 
   it("excluye /404/ y proyectos en fallback inglés", () => {
     expect(shouldIncludeInSitemap("https://santinohicke.com/404/", fallbacks)).toBe(false);
-    expect(
-      shouldIncludeInSitemap("https://santinohicke.com/en/projects/beta/", fallbacks),
-    ).toBe(false);
-    expect(
-      shouldIncludeInSitemap("https://santinohicke.com/en/projects/alfa/", fallbacks),
-    ).toBe(true);
+    expect(shouldIncludeInSitemap("https://santinohicke.com/en/projects/beta/", fallbacks)).toBe(
+      false,
+    );
+    expect(shouldIncludeInSitemap("https://santinohicke.com/en/projects/alfa/", fallbacks)).toBe(
+      true,
+    );
   });
 
   it("empareja /proyectos/<slug>/ con /en/projects/<slug>/ y las rutas de T3", () => {
@@ -265,9 +267,7 @@ describe("sitemap helpers", () => {
       { lang: "x-default", url: "https://santinohicke.com/proyectos/icarus/" },
     ]);
 
-    expect(
-      sitemapLinksForPath("/proyectos/beta/", "https://santinohicke.com", fallbacks),
-    ).toEqual([
+    expect(sitemapLinksForPath("/proyectos/beta/", "https://santinohicke.com", fallbacks)).toEqual([
       { lang: "es", url: "https://santinohicke.com/proyectos/beta/" },
       { lang: "x-default", url: "https://santinohicke.com/proyectos/beta/" },
     ]);

@@ -38,3 +38,9 @@ Reproducible evaluation (`npm run eval`, November 12, 2026) over 198 answerable 
 - **Recall@5:** rose from **57.6%** (previous search) to **94.9%** (full pipeline), with **100.0%** on direct, **88.2%** on paraphrased and **100.0%** on follow-up questions.
 - **Recall@1 / Recall@3 / MRR@10 / nDCG@10:** 87.9% / 93.9% / 0.911 / 0.923.
 - **Hallucination control:** 100.0% (12/12) of unanswerable questions correctly rejected and 5.6% false rejection on answerable questions.
+
+## FAQ
+
+### How do you build an AI assistant for Argentine financial regulation that doesn't make things up?
+
+Tex AI, by Santino Hickethier, uses RAG plus an evidence rule: it retrieves passages from 14 operating manuals (CNV, UIF, BCRA, BYMA, Matba Rofex) with Spanish BM25 plus embeddings, scores them with a reranker and, if none reaches relevance 2 of 3, answers that the manuals don't cover it without calling the generator model. In the November 12, 2026 evaluation it correctly refused 12 of 12 unanswerable questions and reached 94.9% Recall@5; every answer carries `[n]` citations that the backend validates. The demo is at [tex-ai-app.pages.dev](https://tex-ai-app.pages.dev).

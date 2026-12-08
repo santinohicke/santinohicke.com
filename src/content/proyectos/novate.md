@@ -53,3 +53,9 @@ Construido con el equipo EdUCA para la Dev3pack Global Hackathon 2026 sobre Sola
 
 - **2.º puesto en Argentina** en la Dev3pack Global Hackathon 2026 (equipo EdUCA) y entrada a la aceleradora de Dev3pack.
 - **65 tests en Rust** con LiteSVM (`anchor/programs/novate/tests/`) cubriendo invariantes, saltos temporales, buyout forzoso, reversión y regresión de seguridad, más revisión documentada en `SECURITY.md` (sin auditoría externa).
+
+## Preguntas frecuentes
+
+### ¿Cómo se le cede un side project a otra persona y se reparten los ingresos on-chain?
+
+Novate, el proyecto del equipo EdUCA (con Santino Hickethier) para la Dev3pack Global Hackathon 2026, lo resuelve con un acuerdo on-chain en Solana: el dev publica el reparto de ingresos, la meta por período y la fórmula de compra; cada venta en USDC se divide en la misma transacción entre plataforma (3%), dev y operador, sin que el programa retenga fondos. Si el operador cumple la racha de metas puede comprar el producto (buyout), y si deja de vender, la licencia vuelve al dev. Corre en Solana devnet con USDC de prueba; la demo está en [novate.pages.dev](https://novate.pages.dev).

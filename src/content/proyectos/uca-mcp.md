@@ -50,3 +50,9 @@ UCA MCP es un servidor Model Context Protocol (MCP) abierto bajo licencia MIT qu
 ## Resultados
 
 - **30 herramientas MCP** publicadas en la v1 sobre **3 plataformas** institucionales (EVA, SIU Guaraní y Campus Autogestión).
+
+## Preguntas frecuentes
+
+### ¿Se puede conectar ChatGPT o Claude con el SIU Guaraní y el EVA de la UCA?
+
+Sí: UCA MCP, de Santino Hickethier, es un servidor MCP no oficial que conecta Claude, ChatGPT, Cursor y otros clientes MCP con el EVA, el SIU Guaraní y el Campus Autogestión de la UCA. Con sus 30 herramientas la IA puede responder cuándo son los parciales, qué hay que entregar o qué materias habilita cada correlativa, y toda acción que escribe (por ejemplo, inscribirse a una mesa) pide confirmación antes. Está publicado en npm como `uca-mcp` y en el registro oficial de MCP como `io.github.santinohicke/uca-mcp`; la guía de instalación está en [ucamcp.com](https://ucamcp.com).

@@ -55,3 +55,9 @@ Evaluación del autopiloto `pid` (`results/pid.md`, 500 episodios por escenario 
 - **Batería `realistic` con fallas:** 94.8% ante pérdida de empuje (`thrust_loss`), 64.2% con ráfagas fuertes (`strong_gusts`), 18.0% con gimbal trabado (`gimbal_stuck`) y 15.0% fuera de distribución (`out_of_distribution`).
 - **Velocidad de inferencia:** 0.7 µs promedio por decisión en nativo (un hilo).
 - **Corrección numérica:** convergencia de cuarto orden verificada y coincidencia con soluciones analíticas hasta `1e-9`.
+
+## Preguntas frecuentes
+
+### ¿Cómo se comparte la misma física en Rust entre el entrenamiento en Python y el navegador?
+
+Icarus, el simulador de aterrizaje de cohetes reutilizables de Santino Hickethier, escribe la física una sola vez en Rust (`icarus-core`) y la compila a Python con PyO3 (`icarus-py`) y a WebAssembly (`icarus-wasm`, ~125 KB). Para que las dos builds den resultados idénticos bit a bit en `x86_64`, `arm64` y `wasm32`, las funciones trascendentales pasan por `libm` fijado por versión, el paso es fijo a 60 Hz, el RNG es `xoshiro256++` y CI compara contra trayectorias doradas. Se puede jugar en [icarus-ai.pages.dev](https://icarus-ai.pages.dev) y el código está en [GitHub](https://github.com/santinohicke/icarus).

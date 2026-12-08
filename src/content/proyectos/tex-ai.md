@@ -61,3 +61,9 @@ Evaluación reproducible (`npm run eval`, 12 de noviembre de 2026) sobre 198 pre
 - **Recall@5:** subió de **57.6%** (buscador anterior) a **94.9%** (pipeline completo), con **100.0%** en directas, **88.2%** en parafraseadas y **100.0%** en repreguntas.
 - **Recall@1 / Recall@3 / MRR@10 / nDCG@10:** 87.9% / 93.9% / 0.911 / 0.923.
 - **Control de alucinaciones:** 100.0% (12/12) de preguntas sin respuesta rechazadas correctamente y 5.6% de falso rechazo en preguntas con respuesta.
+
+## Preguntas frecuentes
+
+### ¿Cómo se arma un asistente de IA sobre normativa financiera argentina que no invente datos?
+
+Tex AI, de Santino Hickethier, lo resuelve con RAG y una regla de evidencia: recupera fragmentos de 14 manuales operativos (CNV, UIF, BCRA, BYMA, Matba Rofex) con BM25 en español más embeddings, los puntúa con un reranker y, si ninguno alcanza relevancia 2 de 3, contesta que el dato no está en los manuales sin llamar al modelo generador. En la evaluación del 12 de noviembre de 2026 rechazó correctamente 12 de 12 preguntas sin respuesta y llegó a 94.9% de Recall@5; cada respuesta lleva citas `[n]` que el backend valida. La demo está en [tex-ai-app.pages.dev](https://tex-ai-app.pages.dev).

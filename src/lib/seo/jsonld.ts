@@ -8,6 +8,7 @@ import type {
   SoftwareSourceCode,
   VideoGame,
   WebApplication,
+  WebSite,
   WithContext,
 } from "schema-dts";
 import { PERFIL } from "../../data/perfil";
@@ -75,6 +76,7 @@ export function buildHomeJsonLd(input: {
     name: PERFIL.nombre,
     inLanguage: locale,
     mainEntity: { "@id": pid },
+    isPartOf: { "@id": `${absoluteUrl(siteUrl, "/")}#website` },
     dateModified: buildDate,
   };
 
@@ -105,9 +107,21 @@ export function buildHomeJsonLd(input: {
     sameAs: [PERFIL.redes.github, PERFIL.redes.linkedin, PERFIL.redes.x],
   };
 
+  // Nombre del sitio para buscadores (Google "site name") y respuestas de IA: el nombre completo, con el handle como alias.
+  const website: WebSite = {
+    "@type": "WebSite",
+    "@id": `${absoluteUrl(siteUrl, "/")}#website`,
+    url: absoluteUrl(siteUrl, "/"),
+    name: PERFIL.nombre,
+    alternateName: PERFIL.alternateName,
+    inLanguage: ["es", "en"],
+    author: { "@id": pid },
+    publisher: { "@id": pid },
+  };
+
   return {
     "@context": "https://schema.org",
-    "@graph": [profilePage, person],
+    "@graph": [profilePage, person, website],
   };
 }
 
