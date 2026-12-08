@@ -17,7 +17,7 @@ const FAQ_ES: readonly FaqItem[] = [
     id: "proyectos",
     question: "¿Qué proyectos hizo?",
     answer:
-      "Publicó seis proyectos: UCA MCP (servidor MCP local con 30 herramientas para EVA, SIU Guaraní y Campus UCA), Icarus (simulador 2D de aterrizaje de cohete en Rust y WebAssembly con 6 niveles y autopiloto PID), Tex AI (asistente RAG de normativa financiera con 94,9 % de Recall@5), AlertAR (en equipo: monitoreo de pasos bajo nivel con ESP32, FreeRTOS y panel Flask/SQLite), Homelab (servidor Ubuntu con Docker, Tailscale y dashboard propio) y Novate (en equipo EdUCA: acuerdos de revenue-share con buyout en Solana, 65 tests con LiteSVM y 2.º puesto en Argentina en la Dev3pack Global Hackathon 2026).",
+      "Publicó seis proyectos: UCA MCP (servidor MCP local con 31 herramientas para EVA, SIU Guaraní y Campus UCA), Icarus (simulador 2D de aterrizaje de cohete en Rust y WebAssembly con 6 niveles y autopiloto PID), Tex AI (asistente RAG de normativa financiera con 94,9 % de Recall@5), AlertAR (en equipo: monitoreo de pasos bajo nivel con ESP32, FreeRTOS y panel Flask/SQLite), Homelab (servidor Ubuntu con Docker, Tailscale y dashboard propio) y Novate (en equipo EdUCA: acuerdos de revenue-share con buyout en Solana, 65 tests con LiteSVM y 2.º puesto en Argentina en la Dev3pack Global Hackathon 2026).",
   },
   {
     id: "tecnologias",
@@ -42,7 +42,7 @@ const FAQ_EN: readonly FaqItem[] = [
     id: "projects",
     question: "What projects has he built?",
     answer:
-      "He has six documented projects: UCA MCP (local MCP server with 30 tools for EVA, SIU Guaraní, and Campus UCA), Icarus (2D rocket landing simulator in Rust and WebAssembly with 6 levels and a PID autopilot), Tex AI (financial regulation RAG assistant with 94.9% Recall@5), AlertAR (team project: smart underpass monitoring with ESP32, FreeRTOS, and a Flask/SQLite dashboard), Homelab (Ubuntu server with Docker, Tailscale, and a custom dashboard), and Novate (with team EdUCA: revenue-share deals with buyout on Solana, 65 LiteSVM tests, and 2nd place in Argentina at the Dev3pack Global Hackathon 2026).",
+      "He has six documented projects: UCA MCP (local MCP server with 31 tools for EVA, SIU Guaraní, and Campus UCA), Icarus (2D rocket landing simulator in Rust and WebAssembly with 6 levels and a PID autopilot), Tex AI (financial regulation RAG assistant with 94.9% Recall@5), AlertAR (team project: smart underpass monitoring with ESP32, FreeRTOS, and a Flask/SQLite dashboard), Homelab (Ubuntu server with Docker, Tailscale, and a custom dashboard), and Novate (with team EdUCA: revenue-share deals with buyout on Solana, 65 LiteSVM tests, and 2nd place in Argentina at the Dev3pack Global Hackathon 2026).",
   },
   {
     id: "technologies",
